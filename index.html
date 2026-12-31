@@ -626,7 +626,12 @@ function doPost(e) {
         // Storage Key
         const STORAGE_KEY = 'smart_aviary_cages_v2';
         const CLOUD_URL_KEY = 'smart_aviary_cloud_url_v1';
+        let cages = [];
+        let activeFilter = 'الكل';
+        let currentCageId = null;
+        let lastAIResult = null;
         let cloudSyncTimer = null;
+
         function addDays(dateStr, days) {
             const d = new Date(dateStr + 'T00:00:00');
             d.setDate(d.getDate() + days);
@@ -635,10 +640,6 @@ function doPost(e) {
 
         function getTodayStr() {
             return new Date().toISOString().split('T')[0];
-        }
-
-        function getIncubationDays(species) {
-            return (species && species.includes('درة هندي')) ? 24 : 23;
         }
 
         // Helper: Calculate difference in days between two YYYY-MM-DD strings (target - base)
@@ -665,18 +666,6 @@ function doPost(e) {
         const defaultMaleImg = 'https://placehold.co/300x260/0369a1/e0f2fe?text=Male+Photo';
         const defaultFemaleImg = 'https://placehold.co/300x260/be123c/ffe4e6?text=Female+Photo';
 
-        // Initial Empty Setup for 9 Cages (ready for user input)
-        function createDefaultData() {
-            return Array.from({ length: 9 }, (_, i) => ({
-                id: `${i + 1}`,
-                species: '',
-                male: '',
-                female: '',
-                maleRing: '',
-                femaleRing: '',
-                clutchCount: 0,
-                malePhoto: defaultMaleImg,
-                femalePhoto: defaultFemaleImg,
         function getIncubationDays(species, customDays) {
             const parsed = parseInt(customDays, 10);
             if (!isNaN(parsed) && parsed >= 10 && parsed <= 45) return parsed;
@@ -696,6 +685,7 @@ function doPost(e) {
                 input.value = getIncubationDays(species);
             }
         }
+
         // Initial Empty Setup for 9 Cages (ready for user input)
         function createDefaultData() {
             return Array.from({ length: 9 }, (_, i) => ({
@@ -714,6 +704,26 @@ function doPost(e) {
                 eggs: []
             }));
         }
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        cages = parsed;
+                        return;
+                    }
+                }
+            } catch (e) {}
+            cages = createDefaultData();
+            saveData();
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(cages));
+            } catch (e) {}
             // Auto-sync silently to Google Drive if connected
             if (getCloudUrl()) {
                 clearTimeout(cloudSyncTimer);
