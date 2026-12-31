@@ -269,18 +269,102 @@
 
         <!-- VIEW 3: SETTINGS & STORAGE -->
         <section id="view-settings" class="hidden space-y-5">
-            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
                 <div class="flex items-start gap-4">
                     <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
                         <i data-lucide="cloud" class="w-6 h-6"></i>
                     </div>
-                    <div>
-                        <h2 class="text-lg font-bold text-slate-900">حالة التخزين والربط السحابي (Google Drive & Sheets)</h2>
+                    <div class="flex-1">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h2 class="text-lg font-bold text-slate-900">الربط المباشر مع Google Drive & Sheets</h2>
+                            <span id="cloud-status-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-600">غير مربوط حالياً</span>
+                        </div>
                         <p class="text-sm text-slate-600 mt-1 leading-relaxed">
-                            هذه النسخة التفاعلية تحفظ بياناتك محلياً داخل متصفحك (LocalStorage) لتتمكن من تجربتها فوراً. وعند اعتمادها للعمل اليومي، يتم ربطها مباشرة بـ <strong>Google Sheets</strong> لتسجيل الأقفاص والبيض، وبـ <strong>Google Drive</strong> لحفظ صور الأزواج وملفات تحاليل الـ PDF مجاناً عبر <strong>Google Apps Script</strong> أو <strong>n8n</strong>.
+                            بمجرد لصق رابط <strong>Google Apps Script Web App</strong> هنا، ستتم مزامنة جميع الأقفاص، البيض، أرقام الدبل، والصور تلقائياً مع ملف <code>smart_aviary_data.json</code> داخل حسابك على <strong>Google Drive</strong> لتفتح نفس البيانات من أي موبايل أو كمبيوتر.
                         </p>
                     </div>
                 </div>
+
+                <!-- Cloud URL Input & Actions -->
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+                    <label class="text-xs font-bold text-slate-800 block">رابط تطبيق الويب (Google Apps Script Web App URL):</label>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input id="cloud-url-input" type="url" dir="ltr" placeholder="https://script.google.com/macros/s/....../exec" class="flex-1 text-xs p-2.5 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono">
+                        <button onclick="saveCloudUrl()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center justify-center gap-1.5 transition shrink-0">
+                            <i data-lucide="link" class="w-4 h-4"></i>
+                            حفظ وربط
+                        </button>
+                    </div>
+                    <div class="flex flex-wrap gap-2 pt-1">
+                        <button onclick="syncToCloud(false)" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition">
+                            <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+                            رفع وحفظ الآن إلى Drive
+                        </button>
+                        <button onclick="loadFromCloud(false)" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition">
+                            <i data-lucide="cloud-download" class="w-4 h-4"></i>
+                            سحب البيانات من Drive
+                        </button>
+                        <span id="cloud-last-sync" class="text-[11px] text-slate-500 self-center mr-auto"></span>
+                    </div>
+                </div>
+
+                <!-- Step-by-step Apps Script Code -->
+                <div class="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-4 space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <h3 class="text-sm font-bold text-indigo-900 flex items-center gap-2">
+                            <i data-lucide="code-2" class="w-4 h-4 text-indigo-600"></i>
+                            كود Google Apps Script الجاهز (يُنسخ مرة واحدة فقط في Drive)
+                        </h3>
+                        <button onclick="copyAppsScriptCode()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-1.5 rounded-lg flex items-center justify-center gap-1.5 transition shrink-0">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            نسخ الكود
+                        </button>
+                    </div>
+                    <ol class="text-xs text-slate-700 space-y-1 list-decimal list-inside leading-relaxed">
+                        <li>افتح <a href="https://script.google.com" target="_blank" class="text-indigo-700 font-bold underline">script.google.com</a> بحساب جوجل الخاص بك واضغط <strong>New project (مشروع جديد)</strong>.</li>
+                        <li>امسح الكود الموجود والصق الكود بالأسفل، ثم اضغط <strong>Save (حفظ)</strong>.</li>
+                        <li>اضغط <strong>Deploy ← New deployment ← Select type: Web app</strong>.</li>
+                        <li>اجعل <strong>Who has access</strong> على <strong>Anyone (أي شخص)</strong> ثم اضغط <strong>Deploy</strong> ووافق على الصلاحيات.</li>
+                        <li>انسخ رابط <strong>Web app URL</strong> والصقه في الخانة بالأعلى ثم اضغط <strong>حفظ وربط</strong>.</li>
+                    </ol>
+                    <pre id="apps-script-code" dir="ltr" class="bg-slate-900 text-emerald-300 text-[11px] p-3.5 rounded-xl overflow-x-auto leading-relaxed font-mono">const FILE_NAME = 'smart_aviary_data.json';
+
+function getOrCreateFile() {
+  const files = DriveApp.getFilesByName(FILE_NAME);
+  if (files.hasNext()) return files.next();
+  return DriveApp.createFile(FILE_NAME, '[]', MimeType.PLAIN_TEXT);
+}
+
+function doGet(e) {
+  try {
+    const file = getOrCreateFile();
+    const content = file.getBlob().getDataAsString() || '[]';
+    return ContentService
+      .createTextOutput(content)
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ error: err.message }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doPost(e) {
+  try {
+    const file = getOrCreateFile();
+    const payload = e.postData.contents;
+    file.setContent(payload);
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: true, updatedAt: new Date().toISOString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: false, error: err.message }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}</pre>
+                </div>
+
                 <div class="pt-4 border-t border-slate-100 flex flex-wrap gap-3">
                     <button onclick="exportDataJSON()" class="bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold px-4 py-2.5 rounded-xl flex items-center gap-2">
                         <i data-lucide="download" class="w-4 h-4"></i>
@@ -535,8 +619,8 @@
     <script>
         // Storage Key
         const STORAGE_KEY = 'smart_aviary_cages_v2';
-
-        // Helper: Add days to YYYY-MM-DD
+        const CLOUD_URL_KEY = 'smart_aviary_cloud_url_v1';
+        let cloudSyncTimer = null;
         function addDays(dateStr, days) {
             const d = new Date(dateStr + 'T00:00:00');
             d.setDate(d.getDate() + days);
@@ -613,6 +697,113 @@
             } catch (e) {
                 showToast('تم الحفظ في الجلسة (مساحة المتصفح ممتلئة)');
             }
+            // Auto-sync silently to Google Drive if connected
+            if (getCloudUrl()) {
+                clearTimeout(cloudSyncTimer);
+                cloudSyncTimer = setTimeout(() => syncToCloud(true), 1200);
+            }
+        }
+
+        // Google Drive Cloud Sync Helpers
+        function getCloudUrl() {
+            try {
+                return (localStorage.getItem(CLOUD_URL_KEY) || '').trim();
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function updateCloudUI(statusText, isConnected) {
+            const badge = document.getElementById('cloud-status-badge');
+            const input = document.getElementById('cloud-url-input');
+            if (input && !input.value) input.value = getCloudUrl();
+            if (!badge) return;
+            if (isConnected) {
+                badge.textContent = statusText || 'متصل بـ Google Drive ✓';
+                badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800';
+            } else {
+                badge.textContent = statusText || 'غير مربوط حالياً';
+                badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-600';
+            }
+        }
+
+        function saveCloudUrl() {
+            const url = (document.getElementById('cloud-url-input').value || '').trim();
+            if (!url) {
+                localStorage.removeItem(CLOUD_URL_KEY);
+                updateCloudUI('غير مربوط حالياً', false);
+                showToast('تم فصل الربط السحابي');
+                return;
+            }
+            localStorage.setItem(CLOUD_URL_KEY, url);
+            updateCloudUI('متصل بـ Google Drive ✓', true);
+            showToast('تم حفظ الرابط — جاري اختبار المزامنة...');
+            syncToCloud(false);
+        }
+
+        async function syncToCloud(silent = false) {
+            const url = getCloudUrl();
+            if (!url) {
+                if (!silent) showToast('أضف رابط Google Apps Script أولاً');
+                return;
+            }
+            try {
+                await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(cages)
+                });
+                const now = new Date().toLocaleTimeString('ar-EG');
+                const label = document.getElementById('cloud-last-sync');
+                if (label) label.textContent = `آخر مزامنة: ${now}`;
+                updateCloudUI('متصل بـ Google Drive ✓', true);
+                if (!silent) showToast('تم رفع وحفظ البيانات في Google Drive بنجاح');
+            } catch (e) {
+                if (!silent) showToast('تعذر الاتصال بـ Google Drive — تأكد من الرابط والصلاحيات (Anyone)');
+            }
+        }
+
+        async function loadFromCloud(silent = false) {
+            const url = getCloudUrl();
+            if (!url) {
+                if (!silent) showToast('أضف رابط Google Apps Script أولاً');
+                return;
+            }
+            try {
+                const res = await fetch(url);
+                const data = await res.json();
+                if (Array.isArray(data) && data.length > 0) {
+                    cages = data;
+                    try {
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(cages));
+                    } catch (e) {}
+                    renderCages();
+                    const now = new Date().toLocaleTimeString('ar-EG');
+                    const label = document.getElementById('cloud-last-sync');
+                    if (label) label.textContent = `آخر سحب: ${now}`;
+                    updateCloudUI('متصل بـ Google Drive ✓', true);
+                    if (!silent) showToast('تم سحب وتحديث البيانات من Google Drive بنجاح');
+                } else {
+                    if (!silent) showToast('الملف على Drive فارغ حالياً — اضغط «رفع وحفظ الآن» لرفع بياناتك');
+                }
+            } catch (e) {
+                if (!silent) showToast('تعذر سحب البيانات من Google Drive');
+            }
+        }
+
+        function copyAppsScriptCode() {
+            const code = document.getElementById('apps-script-code').textContent;
+            const ta = document.createElement('textarea');
+            ta.value = code;
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('تم نسخ كود Google Apps Script بنجاح');
+            } catch (e) {
+                showToast('لم يتم النسخ تلقائياً — انسخ الكود يدوياً من المربع');
+            }
+            document.body.removeChild(ta);
         }
 
         function showToast(msg) {
@@ -1437,6 +1628,13 @@
             loadData();
             renderCages();
             lucide.createIcons();
+
+            if (getCloudUrl()) {
+                updateCloudUI('متصل بـ Google Drive ✓', true);
+                loadFromCloud(true);
+            } else {
+                updateCloudUI('غير مربوط حالياً', false);
+            }
 
             // Check ?cage=ID parameter from QR code scan
             const params = new URLSearchParams(window.location.search);
