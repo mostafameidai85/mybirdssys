@@ -569,6 +569,8 @@
                 details: details
             });
             return `https://calendar.google.com/calendar/render?${params.toString()}`;
+        }
+
         // Default placeholder SVG images for male & female
         const defaultMaleImg = 'https://placehold.co/300x260/0369a1/e0f2fe?text=Male+Photo';
         const defaultFemaleImg = 'https://placehold.co/300x260/be123c/ffe4e6?text=Female+Photo';
@@ -886,6 +888,11 @@
 
             document.getElementById('modal-cage-species').textContent = cage.species || 'لم يُحدد النوع بعد';
             document.getElementById('modal-cage-mutations').textContent = [cage.male, cage.female].filter(Boolean).join(' × ');
+            saveData();
+            renderCages();
+            showToast('تم حفظ بيانات الزوج بنجاح');
+        }
+
         function handlePhotoUpload(event, role) {
             const file = event.target.files[0];
             if (!file) return;
