@@ -321,16 +321,32 @@
                 
                 <!-- Top Pair Card: Photo & Genetics -->
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col items-center justify-center text-center">
-                        <img id="modal-pair-photo" src="" alt="صورة الزوج" class="w-full h-44 object-cover rounded-xl mb-3 bg-slate-100 border border-slate-200">
-                        <label class="cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-2 transition w-full justify-center">
-                            <i data-lucide="camera" class="w-4 h-4"></i>
-                            تحديث صورة الزوج
-                            <input type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)">
-                        </label>
-                        <button id="ai-analyze-btn" onclick="analyzePairImageWithAI()" class="mt-2 w-full bg-gradient-to-l from-indigo-600 to-emerald-600 hover:from-indigo-700 hover:to-emerald-700 text-white text-xs font-bold px-3 py-2.5 rounded-xl flex items-center justify-center gap-2 shadow-sm transition">
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col justify-between gap-3">
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <!-- Male Photo -->
+                            <div class="flex flex-col items-center text-center">
+                                <span class="text-[11px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-full mb-1.5 w-full">صورة الذكر ♂</span>
+                                <img id="modal-male-photo" src="" alt="صورة الذكر" class="w-full h-28 object-cover rounded-xl mb-1.5 bg-slate-100 border border-sky-200">
+                                <label class="cursor-pointer bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-[11px] font-bold px-2 py-1.5 rounded-lg flex items-center gap-1 transition w-full justify-center">
+                                    <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                                    رفع
+                                    <input type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event, 'male')">
+                                </label>
+                            </div>
+                            <!-- Female Photo -->
+                            <div class="flex flex-col items-center text-center">
+                                <span class="text-[11px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full mb-1.5 w-full">صورة الأنثى ♀</span>
+                                <img id="modal-female-photo" src="" alt="صورة الأنثى" class="w-full h-28 object-cover rounded-xl mb-1.5 bg-slate-100 border border-rose-200">
+                                <label class="cursor-pointer bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-[11px] font-bold px-2 py-1.5 rounded-lg flex items-center gap-1 transition w-full justify-center">
+                                    <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                                    رفع
+                                    <input type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event, 'female')">
+                                </label>
+                            </div>
+                        </div>
+                        <button id="ai-analyze-btn" onclick="analyzePairImageWithAI()" class="w-full bg-gradient-to-l from-indigo-600 to-emerald-600 hover:from-indigo-700 hover:to-emerald-700 text-white text-xs font-bold px-3 py-2.5 rounded-xl flex items-center justify-center gap-2 shadow-sm transition">
                             <i data-lucide="sparkles" class="w-4 h-4"></i>
-                            <span>تحليل الصورة بالذكاء الاصطناعي</span>
+                            <span>تحليل الصور بالذكاء الاصطناعي</span>
                         </button>
                     </div>
 
@@ -553,10 +569,9 @@
                 details: details
             });
             return `https://calendar.google.com/calendar/render?${params.toString()}`;
-        }
-
-        // Default placeholder SVG image for pairs
-        const defaultBirdImg = 'https://placehold.co/400x260/064e3b/a7f3d0?text=Bird+Pair+Photo';
+        // Default placeholder SVG images for male & female
+        const defaultMaleImg = 'https://placehold.co/300x260/0369a1/e0f2fe?text=Male+Photo';
+        const defaultFemaleImg = 'https://placehold.co/300x260/be123c/ffe4e6?text=Female+Photo';
 
         // Initial Empty Setup for 9 Cages (ready for user input)
         function createDefaultData() {
@@ -568,7 +583,8 @@
                 maleRing: '',
                 femaleRing: '',
                 clutchCount: 0,
-                photo: defaultBirdImg,
+                malePhoto: defaultMaleImg,
+                femalePhoto: defaultFemaleImg,
                 genetics: '',
                 pdfs: [],
                 eggs: []
@@ -831,7 +847,8 @@
             document.getElementById('modal-cage-id').textContent = `قفص ${cage.id}`;
             document.getElementById('modal-cage-species').textContent = (cage.species || '').trim() || 'لم يُحدد النوع بعد';
             document.getElementById('modal-cage-mutations').textContent = [cage.male, cage.female].filter(Boolean).join(' × ');
-            document.getElementById('modal-pair-photo').src = cage.photo || defaultBirdImg;
+            document.getElementById('modal-male-photo').src = cage.malePhoto || defaultMaleImg;
+            document.getElementById('modal-female-photo').src = cage.femalePhoto || defaultFemaleImg;
             document.getElementById('modal-species-input').value = cage.species || '';
             document.getElementById('modal-male-input').value = cage.male || '';
             document.getElementById('modal-female-input').value = cage.female || '';
@@ -869,23 +886,23 @@
 
             document.getElementById('modal-cage-species').textContent = cage.species || 'لم يُحدد النوع بعد';
             document.getElementById('modal-cage-mutations').textContent = [cage.male, cage.female].filter(Boolean).join(' × ');
-
-            saveData();
-            renderCages();
-            showToast('تم حفظ بيانات الزوج والإنتاج المتوقع بنجاح');
-        }
-
-        function handlePhotoUpload(event) {
+        function handlePhotoUpload(event, role) {
             const file = event.target.files[0];
             if (!file) return;
             const reader = new FileReader();
             reader.onload = function(e) {
                 const cage = cages.find(c => c.id === currentCageId);
                 if (!cage) return;
-                cage.photo = e.target.result;
-                document.getElementById('modal-pair-photo').src = cage.photo;
+                if (role === 'male') {
+                    cage.malePhoto = e.target.result;
+                    document.getElementById('modal-male-photo').src = cage.malePhoto;
+                    showToast('تم تحديث صورة الذكر بنجاح');
+                } else {
+                    cage.femalePhoto = e.target.result;
+                    document.getElementById('modal-female-photo').src = cage.femalePhoto;
+                    showToast('تم تحديث صورة الأنثى بنجاح');
+                }
                 saveData();
-                showToast('تم تحديث صورة الزوج بنجاح');
             };
             reader.readAsDataURL(file);
         }
@@ -988,9 +1005,14 @@
         async function analyzePairImageWithAI() {
             const cage = cages.find(c => c.id === currentCageId);
             if (!cage) return;
-            const photoSrc = document.getElementById('modal-pair-photo').src || '';
-            if (!photoSrc || photoSrc.startsWith('https://placehold.co')) {
-                showToast('من فضلك ارفع صورة للزوج أولاً قبل التحليل');
+
+            const maleSrc = document.getElementById('modal-male-photo').src || '';
+            const femaleSrc = document.getElementById('modal-female-photo').src || '';
+            const hasMale = maleSrc && !maleSrc.startsWith('https://placehold.co') && maleSrc.startsWith('data:image/');
+            const hasFemale = femaleSrc && !femaleSrc.startsWith('https://placehold.co') && femaleSrc.startsWith('data:image/');
+
+            if (!hasMale && !hasFemale) {
+                showToast('من فضلك ارفع صورة الذكر أو الأنثى أولاً قبل التحليل');
                 return;
             }
 
@@ -1006,32 +1028,38 @@
             output.classList.add('hidden');
 
             try {
-                // Extract base64 data & mimeType
-                const match = photoSrc.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
-                if (!match) {
-                    throw new Error('صيغة الصورة غير مدعومة، يرجى رفع صورة من جهازك.');
-                }
-                const mimeType = match[1];
-                const base64Data = match[2];
-
                 const apiKey = "";
                 const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
 
                 const prompt = `أنت طبيب بيطري وخبير وراثة ببغاوات (خاصة الجرين شيكد كونيور، الصن كونيور، الكويكر، الدرة الهندي والأمريكي).
-قم بتحليل صورة زوج الطيور المرفقة وأعد النتيجة بالعربية بصيغة JSON منظمة تحتوي على الحقول التالية:
+قم بتحليل الصور المرفقة (${hasMale ? 'صورة الذكر' : ''}${hasMale && hasFemale ? ' وصورة ' : ''}${hasFemale ? 'الأنثى' : ''}) وأعد النتيجة بالعربية بصيغة JSON منظمة تحتوي على الحقول التالية:
 - species: اسم النوع الأساسي بالعربية (مثال: جرين شيكد كونيور).
-- maleClassification: تصنيف الذكر الظاهري (الطفرة الظاهرة).
-- femaleClassification: تصنيف الأنثى الظاهري (الطفرة الظاهرة).
+- maleClassification: تصنيف الذكر الظاهري (الطفرة الظاهرة) بناءً على صورة الذكر المرفقة.
+- femaleClassification: تصنيف الأنثى الظاهري (الطفرة الظاهرة) بناءً على صورة الأنثى المرفقة.
 - expectedOffspring: نتيجة الحاسبة الوراثية للنتاج المتوقع من الذكور والإناث بالنسب المئوية بشكل واضح ومنسق في سطور.
 - geneticsNotes: ملاحظات وراثية مهمة (مع التذكير بأن الصفات الحاملة/السبليت لا تظهر في الصورة، وأن تحديد الجنس القطعي في الكونيور والكويكر يحتاج سجل أصل أو تحليل DNA).`;
+
+                const parts = [{ text: prompt }];
+
+                if (hasMale) {
+                    const m = maleSrc.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+                    if (m) {
+                        parts.push({ text: 'الصورة الأولى: الذكر' });
+                        parts.push({ inlineData: { mimeType: m[1], data: m[2] } });
+                    }
+                }
+                if (hasFemale) {
+                    const f = femaleSrc.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+                    if (f) {
+                        parts.push({ text: hasMale ? 'الصورة الثانية: الأنثى' : 'الصورة: الأنثى' });
+                        parts.push({ inlineData: { mimeType: f[1], data: f[2] } });
+                    }
+                }
 
                 const payload = {
                     contents: [{
                         role: "user",
-                        parts: [
-                            { text: prompt },
-                            { inlineData: { mimeType, data: base64Data } }
-                        ]
+                        parts: parts
                     }],
                     generationConfig: {
                         responseMimeType: "application/json",
@@ -1282,7 +1310,8 @@
                 femaleRing: '',
                 genetics: document.getElementById('input-cage-genetics').value.trim(),
                 clutchCount: 0,
-                photo: defaultBirdImg,
+                malePhoto: defaultMaleImg,
+                femalePhoto: defaultFemaleImg,
                 pdfs: [],
                 eggs: []
             });
