@@ -1443,6 +1443,13 @@ function doPost(e) {
             openCageModal(targetId);
             showToast(`تم تبديل جميع البيانات بين قفص ${currentCageId} وقفص ${targetId} بنجاح`);
         }
+
+        function renderModalPdfs(cage) {
+            const list = document.getElementById('modal-pdf-list');
+            if (!cage.pdfs || cage.pdfs.length === 0) {
+                list.innerHTML = `<p class="text-xs text-slate-400">لا توجد ملفات تحاليل مرفقة.</p>`;
+                return;
+            }
             list.innerHTML = cage.pdfs.map((p, idx) => `
                 <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
                     <a href="${p.url}" target="_blank" class="font-bold text-slate-800 hover:text-emerald-600 flex items-center gap-2 truncate">
