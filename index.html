@@ -443,9 +443,15 @@ function doPost(e) {
                             <span id="modal-clutch-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">العش 0 / 4</span>
                         </div>
                         <div class="space-y-2.5 text-xs">
-                            <div>
-                                <label class="text-slate-700 font-bold block mb-1">نوع الطائر:</label>
-                                <input type="text" id="modal-species-input" placeholder="مثال: جرين شيكد كونيور، درة هندي، كويكر، صن كونيور..." class="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                <div class="sm:col-span-2">
+                                    <label class="text-slate-700 font-bold block mb-1">نوع الطائر:</label>
+                                    <input type="text" id="modal-species-input" oninput="autoFillIncubationDays()" placeholder="مثال: جرين شيكد كونيور، درة هندي، كويكر، صن كونيور..." class="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                </div>
+                                <div>
+                                    <label class="text-slate-700 font-bold block mb-1">أيام الحضانة للفقس:</label>
+                                    <input type="number" id="modal-incubation-input" min="10" max="45" placeholder="28" title="عدد الأيام اللازمة للفقس لهذا الزوج" class="w-full text-xs p-2.5 bg-amber-50/60 border border-amber-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 font-bold text-center">
+                                </div>
                             </div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
@@ -671,32 +677,43 @@ function doPost(e) {
                 clutchCount: 0,
                 malePhoto: defaultMaleImg,
                 femalePhoto: defaultFemaleImg,
+        function getIncubationDays(species, customDays) {
+            const parsed = parseInt(customDays, 10);
+            if (!isNaN(parsed) && parsed >= 10 && parsed <= 45) return parsed;
+            const s = (species || '').toLowerCase();
+            if (!s) return 23;
+            if (s.includes('جرين') || s.includes('كونيور') || s.includes('أمازون') || s.includes('رمادي') || s.includes('كاسكو') || s.includes('green')) return 28;
+            if (s.includes('درة') || s.includes('كويكر') || s.includes('مونك') || s.includes('quaker')) return 24;
+            if (s.includes('كوكتيل') || s.includes('cockatiel')) return 19;
+            if (s.includes('بدجي') || s.includes('بادجي') || s.includes('budgie')) return 18;
+            return 23;
+        }
+
+        function autoFillIncubationDays() {
+            const species = document.getElementById('modal-species-input').value.trim();
+            const input = document.getElementById('modal-incubation-input');
+            if (input) {
+                input.value = getIncubationDays(species);
+            }
+        }
+        // Initial Empty Setup for 9 Cages (ready for user input)
+        function createDefaultData() {
+            return Array.from({ length: 9 }, (_, i) => ({
+                id: `${i + 1}`,
+                species: '',
+                incubationDays: '',
+                male: '',
+                female: '',
+                maleRing: '',
+                femaleRing: '',
+                clutchCount: 0,
+                malePhoto: defaultMaleImg,
+                femalePhoto: defaultFemaleImg,
                 genetics: '',
                 pdfs: [],
                 eggs: []
             }));
         }
-
-        // State
-        let cages = [];
-        let activeFilter = 'الكل';
-        let currentCageId = null;
-        let lastAIResult = null;
-        function loadData() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                cages = raw ? JSON.parse(raw) : createDefaultData();
-            } catch (e) {
-                cages = createDefaultData();
-            }
-        }
-
-        function saveData() {
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(cages));
-            } catch (e) {
-                showToast('تم الحفظ في الجلسة (مساحة المتصفح ممتلئة)');
-            }
             // Auto-sync silently to Google Drive if connected
             if (getCloudUrl()) {
                 clearTimeout(cloudSyncTimer);
@@ -865,7 +882,7 @@ function doPost(e) {
                         calUrl: null
                     });
                 }
-                const incDays = getIncubationDays(c.species);
+                const incDays = getIncubationDays(c.species, c.incubationDays);
                 c.eggs.forEach((egg, idx) => {
                     totalEggs++;
                     if (egg.status === 'تم السحب للحضانة') totalPulled++;
@@ -1043,6 +1060,7 @@ function doPost(e) {
             document.getElementById('modal-male-photo').src = cage.malePhoto || defaultMaleImg;
             document.getElementById('modal-female-photo').src = cage.femalePhoto || defaultFemaleImg;
             document.getElementById('modal-species-input').value = cage.species || '';
+            document.getElementById('modal-incubation-input').value = getIncubationDays(cage.species, cage.incubationDays);
             document.getElementById('modal-male-input').value = cage.male || '';
             document.getElementById('modal-female-input').value = cage.female || '';
             document.getElementById('modal-male-ring-input').value = cage.maleRing || '';
@@ -1071,6 +1089,8 @@ function doPost(e) {
             const cage = cages.find(c => c.id === currentCageId);
             if (!cage) return;
             cage.species = document.getElementById('modal-species-input').value.trim();
+            const incVal = parseInt(document.getElementById('modal-incubation-input').value, 10);
+            cage.incubationDays = (!isNaN(incVal) && incVal >= 10 && incVal <= 45) ? incVal : getIncubationDays(cage.species);
             cage.male = document.getElementById('modal-male-input').value.trim();
             cage.female = document.getElementById('modal-female-input').value.trim();
             cage.maleRing = document.getElementById('modal-male-ring-input').value.trim();
@@ -1080,8 +1100,9 @@ function doPost(e) {
             document.getElementById('modal-cage-species').textContent = cage.species || 'لم يُحدد النوع بعد';
             document.getElementById('modal-cage-mutations').textContent = [cage.male, cage.female].filter(Boolean).join(' × ');
             saveData();
+            renderModalEggs(cage);
             renderCages();
-            showToast('تم حفظ بيانات الزوج بنجاح');
+            showToast('تم حفظ بيانات الزوج وتحديث تواريخ الفقس بنجاح');
         }
 
         function handlePhotoUpload(event, role) {
@@ -1400,7 +1421,7 @@ function doPost(e) {
                 tbody.innerHTML = `<tr><td colspan="8" class="p-4 text-center text-slate-400">لا يوجد بيض مسجل في هذا القفص بعد.</td></tr>`;
                 return;
             }
-            const incDays = getIncubationDays(cage.species);
+            const incDays = getIncubationDays(cage.species, cage.incubationDays);
             const speciesText = (cage.species || '').trim() || 'غير محدد';
             const pairDetails = `القفص: ${cage.id}\nالنوع/الطفرة: ${speciesText}\nالذكر: ${cage.male || '—'}\nالأنثى: ${cage.female || '—'}\nملاحظات: ${cage.genetics || '—'}`;
 
@@ -1502,6 +1523,7 @@ function doPost(e) {
             cages.push({
                 id,
                 species: document.getElementById('input-cage-species').value.trim(),
+                incubationDays: getIncubationDays(document.getElementById('input-cage-species').value.trim()),
                 male: document.getElementById('input-cage-male').value.trim(),
                 female: document.getElementById('input-cage-female').value.trim(),
                 maleRing: '',
