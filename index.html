@@ -739,6 +739,22 @@ function doPost(e) {
                         <button onclick="updateClutchCount(1)" class="w-8 h-8 rounded-lg bg-emerald-100 hover:bg-emerald-200 font-bold text-emerald-800">+</button>
                     </div>
                 </div>
+
+                <!-- Swap Cage Data Control -->
+                <div class="bg-amber-50/70 p-4 rounded-2xl border border-amber-200 flex flex-wrap items-center justify-between gap-3">
+                    <div class="text-xs text-amber-900">
+                        <strong>تبديل البيانات مع قفص آخر:</strong> لو سجلت بيانات قفص في رقم غلط، اختار القفص التاني وبدّل كل البيانات (النوع، الصور، الدبل، البيض، التحاليل) بضغطة واحدة.
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <select id="swap-target-select" class="text-xs font-bold bg-white border border-amber-300 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            <!-- Populated dynamically -->
+                        </select>
+                        <button type="button" onclick="swapCurrentCageWithTarget()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition shrink-0">
+                            <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+                            تبديل الآن
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -1299,6 +1315,15 @@ function doPost(e) {
             badge.textContent = `العش ${cage.clutchCount} / 4`;
             badge.className = `text-xs font-bold px-2.5 py-1 rounded-full ${cage.clutchCount >= 4 ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'}`;
 
+            // Populate Swap Target Dropdown (all other cages)
+            const swapSelect = document.getElementById('swap-target-select');
+            if (swapSelect) {
+                swapSelect.innerHTML = cages
+                    .filter(c => c.id !== id)
+                    .map(c => `<option value="${c.id}">قفص ${c.id}${(c.species || '').trim() ? ' — ' + c.species.trim() : ' (فارغ)'}</option>`)
+                    .join('');
+            }
+
             renderModalEggs(cage);
             renderModalPdfs(cage);
 
@@ -1396,12 +1421,28 @@ function doPost(e) {
             renderCages();
         }
 
-        function renderModalPdfs(cage) {
-            const list = document.getElementById('modal-pdf-list');
-            if (!cage.pdfs || cage.pdfs.length === 0) {
-                list.innerHTML = `<p class="text-xs text-slate-400">لا توجد ملفات تحاليل مرفقة لهذا القفص.</p>`;
+        function swapCurrentCageWithTarget() {
+            const swapSelect = document.getElementById('swap-target-select');
+            if (!swapSelect || !currentCageId) return;
+            const targetId = swapSelect.value;
+            if (!targetId || targetId === currentCageId) {
+                showToast('اختار قفص آخر للتبديل معه أولاً');
                 return;
             }
+            const sourceCage = cages.find(c => c.id === currentCageId);
+            const targetCage = cages.find(c => c.id === targetId);
+            if (!sourceCage || !targetCage) return;
+
+            // Deep swap everything except cage id
+            const temp = JSON.parse(JSON.stringify(sourceCage));
+            Object.assign(sourceCage, JSON.parse(JSON.stringify(targetCage)), { id: currentCageId });
+            Object.assign(targetCage, temp, { id: targetId });
+
+            saveData();
+            renderCages();
+            openCageModal(targetId);
+            showToast(`تم تبديل جميع البيانات بين قفص ${currentCageId} وقفص ${targetId} بنجاح`);
+        }
             list.innerHTML = cage.pdfs.map((p, idx) => `
                 <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
                     <a href="${p.url}" target="_blank" class="font-bold text-slate-800 hover:text-emerald-600 flex items-center gap-2 truncate">
