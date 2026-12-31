@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منظومة إدارة مزرعة الطيور الذكية | Smart Aviary</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cairo & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- QRCode.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        /* Print Styles for A4 QR Cards */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #qr-print-area, #qr-print-area * {
+                visibility: visible;
+            }
+            #qr-print-area {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                padding: 10mm;
+                background: white !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .qr-card {
+                break-inside: avoid;
+                page-break-inside: avoid;
+                border: 2px solid #059669 !important;
+            }
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-30 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-emerald-500 flex items-center justify-center shadow-inner">
+                    <i data-lucide="bird" class="w-6 h-6 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base sm:text-lg leading-tight">منظومة إدارة مزرعة الطيور الذكية</h1>
+                    <p class="text-[11px] text-emerald-300 font-medium">إدارة التفريخ • السحب عند 10 أيام • جاهز للربط مع Google Drive</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button onclick="openAddCageModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl flex items-center gap-1.5 transition shadow-sm">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">إضافة قفص</span>
+                </button>
+                <button onclick="switchTab('qr')" class="bg-slate-700 hover:bg-slate-600 text-white text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl flex items-center gap-1.5 transition">
+                    <i data-lucide="qr-code" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">كروت QR</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 no-print">
+
+        <!-- Navigation Tabs -->
+        <div class="flex items-center gap-2 mb-6 overflow-x-auto pb-1">
+            <button id="tab-dashboard" onclick="switchTab('dashboard')" class="tab-btn px-4 py-2.5 rounded-xl font-bold text-sm flex items-center gap-2 transition whitespace-nowrap bg-emerald-600 text-white shadow-sm">
+                <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                لوحة التحكم والأقفاص
+            </button>
+            <button id="tab-pedigree" onclick="switchTab('pedigree')" class="tab-btn px-4 py-2.5 rounded-xl font-bold text-sm flex items-center gap-2 transition whitespace-nowrap bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">
+                <i data-lucide="git-branch" class="w-4 h-4"></i>
+                سجل الدبل والنسب
+            </button>
+            <button id="tab-qr" onclick="switchTab('qr')" class="tab-btn px-4 py-2.5 rounded-xl font-bold text-sm flex items-center gap-2 transition whitespace-nowrap bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">
+                <i data-lucide="printer" class="w-4 h-4"></i>
+                طباعة كروت الـ QR Code (A4)
+            </button>
+            <button id="tab-settings" onclick="switchTab('settings')" class="tab-btn px-4 py-2.5 rounded-xl font-bold text-sm flex items-center gap-2 transition whitespace-nowrap bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">
+                <i data-lucide="database" class="w-4 h-4"></i>
+                قاعدة البيانات والنسخ الاحتياطي
+            </button>
+        </div>
+
+        <!-- VIEW 1: DASHBOARD & CAGES -->
+        <section id="view-dashboard" class="space-y-6">
+            
+            <!-- Alerts Banner -->
+            <div id="alerts-container" class="hidden space-y-2"></div>
+
+            <!-- Stats Grid -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+                        <i data-lucide="home" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-500 font-semibold">إجمالي الأقفاص</p>
+                        <p id="stat-total-cages" class="text-2xl font-extrabold text-slate-900">0</p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="egg" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-500 font-semibold">البيض المسجل حالياً</p>
+                        <p id="stat-total-eggs" class="text-2xl font-extrabold text-emerald-700">0</p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="baby" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-500 font-semibold">الزغاليل المسحوبة (حضّانة)</p>
+                        <p id="stat-total-pulled" class="text-2xl font-extrabold text-amber-700">0</p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-500 font-semibold">أقفاص تحتاج راحة (4 عشوش)</p>
+                        <p id="stat-rest-cages" class="text-2xl font-extrabold text-rose-700">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filter Bar -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200">
+                <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+                    <span class="text-xs font-bold text-slate-500 ml-1 shrink-0">عرض الأقفاص:</span>
+                    <button onclick="setFilter('الكل')" class="filter-chip px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white" data-filter="الكل">جميع الأقفاص</button>
+                    <button onclick="setFilter('مسجل')" class="filter-chip px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200" data-filter="مسجل">المسجل نوعها</button>
+                    <button onclick="setFilter('فارغ')" class="filter-chip px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200" data-filter="فارغ">الفارغة</button>
+                </div>
+                <div class="relative w-full sm:w-64">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="search-input" oninput="renderCages()" placeholder="ابحث برقم القفص أو النوع..." class="w-full pl-3 pr-9 py-1.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+            </div>
+
+            <!-- Cages Grid -->
+            <div id="cages-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- Populated by JS -->
+            </div>
+        </section>
+
+        <!-- VIEW 2: QR CODE PRINT VIEW -->
+        <section id="view-qr" class="hidden space-y-4">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900">توليد وطباعة كروت الـ QR Code للأقفاص</h2>
+                    <p class="text-sm text-slate-500 mt-1">كل كود يفتح صفحة القفص مباشرة عند تصويره بكاميرا الموبايل. جاهزة للطباعة على ورق A4 والتغليف الحراري وتثبيتها بالأفيز البلاستيك.</p>
+                </div>
+                <button onclick="window.print()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2.5 rounded-xl flex items-center justify-center gap-2 shadow-sm transition shrink-0">
+                    <i data-lucide="printer" class="w-5 h-5"></i>
+                    طباعة الكروت (A4)
+                </button>
+            </div>
+            <div id="qr-preview-container" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <!-- QR cards rendered here -->
+            </div>
+        </section>
+
+        <!-- VIEW 2B: RING & PEDIGREE DIRECTORY -->
+        <section id="view-pedigree" class="hidden space-y-5">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="git-branch" class="w-5 h-5 text-emerald-600"></i>
+                        سجل الدبل والنسب (الخريطة الوراثية)
+                    </h2>
+                    <p class="text-sm text-slate-500 mt-1">دليل شامل قابل للبحث يعرض أرقام دبل الآباء والأمهات والزغاليل المنتجة لمنع تزاوج الأقارب في المواسم القادمة.</p>
+                </div>
+                <div class="relative w-full sm:w-72">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="pedigree-search-input" oninput="renderPedigreeView()" placeholder="ابحث برقم الدبلة أو القفص أو النوع..." class="w-full pl-3 pr-9 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <!-- Parent Rings Table -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                        <h3 class="font-bold text-sm text-slate-800 flex items-center gap-2">
+                            <i data-lucide="users" class="w-4 h-4 text-sky-600"></i>
+                            دبل الأمهات والآباء (الأزواج المنتجة)
+                        </h3>
+                        <span id="pedigree-parents-count" class="text-xs font-bold bg-sky-100 text-sky-800 px-2.5 py-0.5 rounded-full">0</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-right">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                                    <th class="p-2.5 font-bold">رقم الدبلة</th>
+                                    <th class="p-2.5 font-bold">الدور</th>
+                                    <th class="p-2.5 font-bold">القفص</th>
+                                    <th class="p-2.5 font-bold">النوع / التصنيف</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pedigree-parents-tbody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Chick Rings Table -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                        <h3 class="font-bold text-sm text-slate-800 flex items-center gap-2">
+                            <i data-lucide="baby" class="w-4 h-4 text-emerald-600"></i>
+                            دبل الزغاليل المنتجة (النسب الكامل)
+                        </h3>
+                        <span id="pedigree-chicks-count" class="text-xs font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">0</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-right">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                                    <th class="p-2.5 font-bold">دبلة الزغلول</th>
+                                    <th class="p-2.5 font-bold">قفص الإنتاج</th>
+                                    <th class="p-2.5 font-bold">دبلة الأب</th>
+                                    <th class="p-2.5 font-bold">دبلة الأم</th>
+                                    <th class="p-2.5 font-bold">النوع / التاريخ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pedigree-chicks-tbody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 3: SETTINGS & STORAGE -->
+        <section id="view-settings" class="hidden space-y-5">
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+                <div class="flex items-start gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                        <i data-lucide="cloud" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">حالة التخزين والربط السحابي (Google Drive & Sheets)</h2>
+                        <p class="text-sm text-slate-600 mt-1 leading-relaxed">
+                            هذه النسخة التفاعلية تحفظ بياناتك محلياً داخل متصفحك (LocalStorage) لتتمكن من تجربتها فوراً. وعند اعتمادها للعمل اليومي، يتم ربطها مباشرة بـ <strong>Google Sheets</strong> لتسجيل الأقفاص والبيض، وبـ <strong>Google Drive</strong> لحفظ صور الأزواج وملفات تحاليل الـ PDF مجاناً عبر <strong>Google Apps Script</strong> أو <strong>n8n</strong>.
+                        </p>
+                    </div>
+                </div>
+                <div class="pt-4 border-t border-slate-100 flex flex-wrap gap-3">
+                    <button onclick="exportDataJSON()" class="bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold px-4 py-2.5 rounded-xl flex items-center gap-2">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        تصدير نسخة احتياطية (JSON)
+                    </button>
+                    <button onclick="resetSampleData()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-sm font-semibold px-4 py-2.5 rounded-xl flex items-center gap-2">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        إعادة ضبط البيانات التجريبية (9 أقفاص)
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Hidden Print-only Area -->
+    <div id="qr-print-area" class="hidden print:block"></div>
+
+    <!-- CAGE DETAILS MODAL -->
+    <div id="cage-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto no-print">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden my-auto">
+            <!-- Modal Header -->
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-3">
+                    <span id="modal-cage-id" class="bg-emerald-500 text-white font-extrabold px-3 py-1 rounded-xl text-base tracking-wide">GC-01</span>
+                    <div>
+                        <h3 id="modal-cage-species" class="font-bold text-base">جرين شيكد كونيور</h3>
+                        <p id="modal-cage-mutations" class="text-xs text-slate-300"></p>
+                    </div>
+                </div>
+                <button onclick="closeCageModal()" class="p-2 hover:bg-slate-800 rounded-xl transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-5 overflow-y-auto space-y-6 flex-1 bg-slate-50">
+                
+                <!-- Top Pair Card: Photo & Genetics -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col items-center justify-center text-center">
+                        <img id="modal-pair-photo" src="" alt="صورة الزوج" class="w-full h-44 object-cover rounded-xl mb-3 bg-slate-100 border border-slate-200">
+                        <label class="cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-2 transition w-full justify-center">
+                            <i data-lucide="camera" class="w-4 h-4"></i>
+                            تحديث صورة الزوج
+                            <input type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)">
+                        </label>
+                        <button id="ai-analyze-btn" onclick="analyzePairImageWithAI()" class="mt-2 w-full bg-gradient-to-l from-indigo-600 to-emerald-600 hover:from-indigo-700 hover:to-emerald-700 text-white text-xs font-bold px-3 py-2.5 rounded-xl flex items-center justify-center gap-2 shadow-sm transition">
+                            <i data-lucide="sparkles" class="w-4 h-4"></i>
+                            <span>تحليل الصورة بالذكاء الاصطناعي</span>
+                        </button>
+                    </div>
+
+                    <div class="md:col-span-2 bg-white p-4 rounded-2xl border border-slate-200 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-bold text-slate-900 flex items-center gap-2 text-sm">
+                                <i data-lucide="dna" class="w-4 h-4 text-emerald-600"></i>
+                                بيانات النوع والتصنيف والحاسبة الوراثية
+                            </h4>
+                            <span id="modal-clutch-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">العش 0 / 4</span>
+                        </div>
+                        <div class="space-y-2.5 text-xs">
+                            <div>
+                                <label class="text-slate-700 font-bold block mb-1">نوع الطائر:</label>
+                                <input type="text" id="modal-species-input" placeholder="مثال: جرين شيكد كونيور، درة هندي، كويكر، صن كونيور..." class="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="text-slate-700 font-bold block mb-1">تصنيف الذكر (المظهر والسبليت):</label>
+                                    <div class="flex gap-2">
+                                        <input type="text" id="modal-male-input" placeholder="مثال: باينابل سبليت تركواز..." class="flex-1 min-w-0 text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                        <input type="text" id="modal-male-ring-input" placeholder="رقم الدبلة" title="رقم دبلة الذكر (اختياري)" class="w-24 sm:w-28 shrink-0 text-xs p-2.5 bg-sky-50/50 border border-sky-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500 font-mono text-center">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="text-slate-700 font-bold block mb-1">تصنيف الأنثى (المظهر والسبليت):</label>
+                                    <div class="flex gap-2">
+                                        <input type="text" id="modal-female-input" placeholder="مثال: يلوسايد نورمال..." class="flex-1 min-w-0 text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                        <input type="text" id="modal-female-ring-input" placeholder="رقم الدبلة" title="رقم دبلة الأنثى (اختياري)" class="w-24 sm:w-28 shrink-0 text-xs p-2.5 bg-rose-50/50 border border-rose-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500 font-mono text-center">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="pt-1">
+                                <button id="calc-genetics-btn" type="button" onclick="calculateGeneticsFromText()" class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2 rounded-xl flex items-center justify-center gap-2 shadow-sm transition">
+                                    <i data-lucide="calculator" class="w-4 h-4"></i>
+                                    <span id="calc-genetics-btn-text">احسب الإنتاج المتوقع (حاسبة وراثية)</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="pt-1">
+                            <label class="text-xs font-bold text-slate-700 block mb-1">الإنتاج المتوقع (ناتج الحاسبة الوراثية):</label>
+                            <textarea id="modal-genetics" rows="4" placeholder="ستظهر هنا نتيجة الحاسبة الوراثية للذكور والإناث بالنسب المئوية تلقائياً، ويمكنك تعديلها أو إضافة ملاحظات..." class="w-full text-xs p-2.5 bg-emerald-50/40 border border-emerald-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 leading-relaxed"></textarea>
+                            <div class="mt-2 flex flex-wrap items-center gap-2">
+                                <button type="button" onclick="saveGeneticsNote()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-1.5 rounded-lg transition">حفظ بيانات الزوج</button>
+                                <span id="genetics-status-hint" class="text-[11px] text-slate-500"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI Analysis Result Box -->
+                <div id="ai-result-container" class="hidden bg-indigo-50/70 border border-indigo-200 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-bold text-indigo-900 flex items-center gap-2 text-sm">
+                            <i data-lucide="sparkles" class="w-4 h-4 text-indigo-600"></i>
+                            نتيجة التحليل البيطري والوراثي (AI)
+                        </h4>
+                        <button onclick="document.getElementById('ai-result-container').classList.add('hidden')" class="text-indigo-400 hover:text-indigo-700 text-xs font-bold">إخفاء</button>
+                    </div>
+                    <div id="ai-loading-state" class="hidden flex items-center gap-3 py-3 text-indigo-800 text-xs font-semibold">
+                        <div class="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin shrink-0"></div>
+                        <span>جاري فحص الصورة وتحديد النوع والطفرات الظاهرة...</span>
+                    </div>
+                    <div id="ai-error-state" class="hidden bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold p-3 rounded-xl"></div>
+                    <div id="ai-output-state" class="hidden space-y-3">
+                        <div id="ai-result-text" class="text-xs text-slate-800 leading-relaxed whitespace-pre-wrap bg-white p-3 rounded-xl border border-indigo-100"></div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button id="ai-apply-btn" onclick="applyAIResultToFields()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 transition shadow-sm">
+                                <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+                                تطبيق النوع والملاحظات تلقائياً في الخانات
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Egg & Clutch Logger -->
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <h4 class="font-bold text-slate-900 flex items-center gap-2 text-sm">
+                            <i data-lucide="egg" class="w-4 h-4 text-emerald-600"></i>
+                            سجل البيض، الفحص بالضوء، الفقس، وميعاد السحب (10 أيام)
+                        </h4>
+                        <div class="flex items-center gap-2">
+                            <input type="date" id="new-egg-date" class="text-xs border border-slate-300 rounded-lg px-2 py-1.5 bg-slate-50">
+                            <button onclick="addEggToCage()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> تسجيل بيضة
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-right">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                                    <th class="p-2.5 font-bold">#</th>
+                                    <th class="p-2.5 font-bold">تاريخ الوضع</th>
+                                    <th class="p-2.5 font-bold">الفحص (+6 أيام)</th>
+                                    <th class="p-2.5 font-bold">الفقس المتوقع</th>
+                                    <th class="p-2.5 font-bold">السحب للحضانة (+10 أيام)</th>
+                                    <th class="p-2.5 font-bold">رقم دبلة الزغلول</th>
+                                    <th class="p-2.5 font-bold">الحالة</th>
+                                    <th class="p-2.5 font-bold">إجراء</th>
+                                </tr>
+                            </thead>
+                            <tbody id="modal-eggs-tbody" class="divide-y divide-slate-100">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- PDF Lab Reports Section -->
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-bold text-slate-900 flex items-center gap-2 text-sm">
+                            <i data-lucide="file-text" class="w-4 h-4 text-emerald-600"></i>
+                            ملفات التحاليل الطبية و الـ DNA (PDF)
+                        </h4>
+                        <label class="cursor-pointer bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
+                            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                            إرفاق ملف PDF
+                            <input type="file" accept="application/pdf" class="hidden" onchange="handlePdfUpload(event)">
+                        </label>
+                    </div>
+                    <div id="modal-pdf-list" class="space-y-2">
+                        <!-- PDF items -->
+                    </div>
+                </div>
+
+                <!-- Clutch Season Counter Control -->
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                    <div class="text-xs text-slate-600">
+                        <strong>عداد العشوش في الموسم الحالي:</strong> الحد الأقصى الموصى به بيطرياً هو <strong>4 عشوش</strong> مع السحب المبكر، يليها راحة إجبارية.
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="updateClutchCount(-1)" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">-</button>
+                        <span id="modal-clutch-num" class="font-extrabold text-base w-8 text-center">1</span>
+                        <button onclick="updateClutchCount(1)" class="w-8 h-8 rounded-lg bg-emerald-100 hover:bg-emerald-200 font-bold text-emerald-800">+</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADD CAGE MODAL -->
+    <div id="add-cage-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+                <h3 class="font-bold text-base">إضافة قفص / زوج جديد</h3>
+                <button onclick="closeAddCageModal()" class="p-1.5 hover:bg-slate-800 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="submitNewCage(event)" class="p-5 space-y-4">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="text-xs font-bold text-slate-700 block mb-1">رقم القفص</label>
+                        <input id="input-cage-id" required placeholder="مثال: 10" class="w-full text-sm p-2.5 border border-slate-300 rounded-xl">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-slate-700 block mb-1">نوع الطائر / الطفرة</label>
+                        <input type="text" id="input-cage-species" placeholder="اكتب النوع والطفرة هنا..." class="w-full text-sm p-2.5 border border-slate-300 rounded-xl bg-white">
+                    </div>
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-slate-700 block mb-1">الذكر (الطفرة / الوصف)</label>
+                    <input id="input-cage-male" placeholder="مثال: باينابل سبليت سينامون" class="w-full text-sm p-2.5 border border-slate-300 rounded-xl">
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-slate-700 block mb-1">الأنثى (الطفرة / الوصف)</label>
+                    <input id="input-cage-female" placeholder="مثال: يلوسايد نورمال" class="w-full text-sm p-2.5 border border-slate-300 rounded-xl">
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-slate-700 block mb-1">ملاحظات وراثية / إنتاج متوقع</label>
+                    <textarea id="input-cage-genetics" rows="2" placeholder="اكتب ملاحظاتك هنا..." class="w-full text-sm p-2.5 border border-slate-300 rounded-xl"></textarea>
+                </div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl transition">حفظ القفص</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom Toast Message -->
+    <div id="toast" class="fixed bottom-5 left-5 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl text-sm font-semibold hidden z-50 flex items-center gap-2 no-print">
+        <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toast-msg"></span>
+    </div>
+
+    <script>
+        // Storage Key
+        const STORAGE_KEY = 'smart_aviary_cages_v2';
+
+        // Helper: Add days to YYYY-MM-DD
+        function addDays(dateStr, days) {
+            const d = new Date(dateStr + 'T00:00:00');
+            d.setDate(d.getDate() + days);
+            return d.toISOString().split('T')[0];
+        }
+
+        function getTodayStr() {
+            return new Date().toISOString().split('T')[0];
+        }
+
+        function getIncubationDays(species) {
+            return (species && species.includes('درة هندي')) ? 24 : 23;
+        }
+
+        // Helper: Calculate difference in days between two YYYY-MM-DD strings (target - base)
+        function daysUntil(targetDateStr, baseDateStr) {
+            const t = new Date(targetDateStr + 'T00:00:00');
+            const b = new Date(baseDateStr + 'T00:00:00');
+            return Math.round((t - b) / (1000 * 60 * 60 * 24));
+        }
+
+        // Helper: Build Google Calendar event creation URL for all-day event
+        function buildGoogleCalendarUrl(title, dateStr, details) {
+            const start = dateStr.replace(/-/g, '');
+            const end = addDays(dateStr, 1).replace(/-/g, '');
+            const params = new URLSearchParams({
+                action: 'TEMPLATE',
+                text: title,
+                dates: `${start}/${end}`,
+                details: details
+            });
+            return `https://calendar.google.com/calendar/render?${params.toString()}`;
+        }
+
+        // Default placeholder SVG image for pairs
+        const defaultBirdImg = 'https://placehold.co/400x260/064e3b/a7f3d0?text=Bird+Pair+Photo';
+
+        // Initial Empty Setup for 9 Cages (ready for user input)
+        function createDefaultData() {
+            return Array.from({ length: 9 }, (_, i) => ({
+                id: `${i + 1}`,
+                species: '',
+                male: '',
+                female: '',
+                maleRing: '',
+                femaleRing: '',
+                clutchCount: 0,
+                photo: defaultBirdImg,
+                genetics: '',
+                pdfs: [],
+                eggs: []
+            }));
+        }
+
+        // State
+        let cages = [];
+        let activeFilter = 'الكل';
+        let currentCageId = null;
+        let lastAIResult = null;
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                cages = raw ? JSON.parse(raw) : createDefaultData();
+            } catch (e) {
+                cages = createDefaultData();
+            }
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(cages));
+            } catch (e) {
+                showToast('تم الحفظ في الجلسة (مساحة المتصفح ممتلئة)');
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3000);
+        }
+
+        // Tab Switching
+        function switchTab(tab) {
+            ['dashboard', 'pedigree', 'qr', 'settings'].forEach(t => {
+                document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById('tab-' + t);
+                if (t === tab) {
+                    btn.className = 'tab-btn px-4 py-2.5 rounded-xl font-bold text-sm flex items-center gap-2 transition whitespace-nowrap bg-emerald-600 text-white shadow-sm';
+                } else {
+                    btn.className = 'tab-btn px-4 py-2.5 rounded-xl font-bold text-sm flex items-center gap-2 transition whitespace-nowrap bg-white text-slate-600 hover:bg-slate-100 border border-slate-200';
+                }
+            });
+            if (tab === 'qr') renderQRView();
+            if (tab === 'pedigree') renderPedigreeView();
+            lucide.createIcons();
+        }
+
+        // Filter
+        function setFilter(val) {
+            activeFilter = val;
+            document.querySelectorAll('.filter-chip').forEach(btn => {
+                if (btn.dataset.filter === val) {
+                    btn.className = 'filter-chip px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white';
+                } else {
+                    btn.className = 'filter-chip px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200';
+                }
+            });
+            renderCages();
+        }
+
+        // Render Stats & Alerts
+        function renderStatsAndAlerts() {
+            const today = getTodayStr();
+            let totalEggs = 0;
+            let totalPulled = 0;
+            let restCages = 0;
+            const alerts = [];
+
+            cages.forEach(c => {
+                const speciesText = (c.species || '').trim() || 'غير محدد';
+                const pairDetails = `القفص: ${c.id}\nالنوع/الطفرة: ${speciesText}\nالذكر: ${c.male || '—'}\nالأنثى: ${c.female || '—'}\nملاحظات: ${c.genetics || '—'}`;
+
+                if (c.clutchCount >= 4) {
+                    restCages++;
+                    alerts.push({
+                        priority: 0,
+                        badge: 'راحة إجبارية',
+                        color: 'bg-rose-50 border-rose-300 text-rose-900',
+                        badgeColor: 'bg-rose-600 text-white',
+                        text: `قفص ${c.id} (${speciesText}): أتم ${c.clutchCount} عشوش — يُنصح برفع العش للراحة الإجبارية.`,
+                        calUrl: null
+                    });
+                }
+                const incDays = getIncubationDays(c.species);
+                c.eggs.forEach((egg, idx) => {
+                    totalEggs++;
+                    if (egg.status === 'تم السحب للحضانة') totalPulled++;
+
+                    const candleDate = addDays(egg.layDate, 6);
+                    const hatchDate = addDays(egg.layDate, incDays);
+                    const pullDate = addDays(hatchDate, 10);
+
+                    const eggMeta = `\nرقم البيضة: ${idx + 1}\nتاريخ وضع البيضة: ${egg.layDate}`;
+
+                    // 1. Candling Alert (today or within next 3 days)
+                    const dCandle = daysUntil(candleDate, today);
+                    if (dCandle >= 0 && dCandle <= 3 && egg.status === 'انتظار الفحص') {
+                        const whenText = dCandle === 0 ? 'اليوم' : (dCandle === 1 ? 'غداً' : `خلال ${dCandle} أيام`);
+                        alerts.push({
+                            priority: dCandle === 0 ? 1 : 2,
+                            badge: `فحص ضوئي • ${whenText}`,
+                            color: dCandle === 0 ? 'bg-orange-50 border-orange-300 text-orange-900' : 'bg-sky-50 border-sky-200 text-sky-900',
+                            badgeColor: dCandle === 0 ? 'bg-orange-600 text-white' : 'bg-sky-600 text-white',
+                            text: `قفص ${c.id} (${speciesText}): موعد الفحص بالضوء للبيضة رقم ${idx + 1} (${candleDate}).`,
+                            calUrl: buildGoogleCalendarUrl(`فحص بالضوء (Candling) - قفص رقم ${c.id}`, candleDate, pairDetails + eggMeta)
+                        });
+                    }
+
+                    // 2. Expected Hatch Alert (today or within next 3 days)
+                    const dHatch = daysUntil(hatchDate, today);
+                    if (dHatch >= 0 && dHatch <= 3 && egg.status !== 'فقس' && egg.status !== 'تم السحب للحضانة' && egg.status !== 'غير مخصب') {
+                        const whenText = dHatch === 0 ? 'اليوم' : (dHatch === 1 ? 'غداً' : `خلال ${dHatch} أيام`);
+                        alerts.push({
+                            priority: dHatch === 0 ? 1 : 2,
+                            badge: `فقس متوقع • ${whenText}`,
+                            color: dHatch === 0 ? 'bg-rose-50 border-rose-300 text-rose-900' : 'bg-amber-50 border-amber-200 text-amber-900',
+                            badgeColor: dHatch === 0 ? 'bg-rose-600 text-white' : 'bg-amber-500 text-white',
+                            text: `قفص ${c.id} (${speciesText}): موعد الفقس المتوقع للبيضة رقم ${idx + 1} (${hatchDate}).`,
+                            calUrl: buildGoogleCalendarUrl(`فقس متوقع - قفص رقم ${c.id}`, hatchDate, pairDetails + eggMeta)
+                        });
+                    }
+
+                    // 3. Pull to Brooder Alert at 10 days (today or within next 3 days)
+                    const dPull = daysUntil(pullDate, today);
+                    if (dPull >= 0 && dPull <= 3 && egg.status !== 'تم السحب للحضانة' && egg.status !== 'غير مخصب') {
+                        const whenText = dPull === 0 ? 'اليوم' : (dPull === 1 ? 'غداً' : `خلال ${dPull} أيام`);
+                        alerts.push({
+                            priority: dPull === 0 ? 1 : 2,
+                            badge: `سحب للحضانة • ${whenText}`,
+                            color: dPull === 0 ? 'bg-orange-50 border-orange-300 text-orange-900' : 'bg-amber-50 border-amber-200 text-amber-900',
+                            badgeColor: dPull === 0 ? 'bg-orange-600 text-white' : 'bg-amber-600 text-white',
+                            text: `قفص ${c.id} (${speciesText}): موعد سحب الزغلول رقم ${idx + 1} للحضانة (عمر 10 أيام - ${pullDate}).`,
+                            calUrl: buildGoogleCalendarUrl(`سحب للحضانة (10 أيام) - قفص رقم ${c.id}`, pullDate, pairDetails + eggMeta)
+                        });
+                    }
+                });
+            });
+
+            alerts.sort((a, b) => a.priority - b.priority);
+
+            document.getElementById('stat-total-cages').textContent = cages.length;
+            document.getElementById('stat-total-eggs').textContent = totalEggs;
+            document.getElementById('stat-total-pulled').textContent = totalPulled;
+            document.getElementById('stat-rest-cages').textContent = restCages;
+
+            const alertsContainer = document.getElementById('alerts-container');
+            if (alerts.length > 0) {
+                alertsContainer.classList.remove('hidden');
+                alertsContainer.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xs sm:text-sm font-extrabold text-slate-800 flex items-center gap-2">
+                                <i data-lucide="bell-ring" class="w-4 h-4 text-rose-600"></i>
+                                التنبيهات القادمة (اليوم وخلال 3 أيام)
+                            </h3>
+                            <span class="text-[11px] font-bold bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-full">${alerts.length} تنبيه</span>
+                        </div>
+                        <div class="space-y-2">
+                            ${alerts.map(a => `
+                                <div class="border ${a.color} px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md shrink-0 ${a.badgeColor}">${a.badge}</span>
+                                        <span>${a.text}</span>
+                                    </div>
+                                    ${a.calUrl ? `
+                                        <a href="${a.calUrl}" target="_blank" rel="noopener noreferrer" class="shrink-0 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-[11px] font-bold px-2.5 py-1.5 rounded-lg inline-flex items-center justify-center gap-1.5 shadow-sm transition">
+                                            <i data-lucide="calendar-plus" class="w-3.5 h-3.5 text-emerald-600"></i>
+                                            إضافة إلى تقويم Google Calendar
+                                        </a>
+                                    ` : ''}
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            } else {
+                alertsContainer.classList.add('hidden');
+            }
+        }
+
+        // Render Cages Grid
+        function renderCages() {
+            renderStatsAndAlerts();
+            const q = (document.getElementById('search-input').value || '').trim().toLowerCase();
+            const grid = document.getElementById('cages-grid');
+
+            const filtered = cages.filter(c => {
+                const hasSpecies = Boolean((c.species || '').trim());
+                const matchFilter =
+                    activeFilter === 'الكل' ||
+                    (activeFilter === 'مسجل' && hasSpecies) ||
+                    (activeFilter === 'فارغ' && !hasSpecies);
+                const matchSearch =
+                    !q ||
+                    c.id.toLowerCase().includes(q) ||
+                    (c.species || '').toLowerCase().includes(q) ||
+                    (c.male || '').toLowerCase().includes(q) ||
+                    (c.female || '').toLowerCase().includes(q);
+                return matchFilter && matchSearch;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-white p-10 rounded-2xl border border-slate-200 text-center text-slate-500 text-sm">لا توجد أقفاص مطابقة للبحث.</div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(c => {
+                const isRest = c.clutchCount >= 4;
+                const pdfCount = c.pdfs ? c.pdfs.length : 0;
+                const speciesLabel = (c.species || '').trim() || 'لم يُحدد النوع بعد (اضغط للإدخال)';
+                return `
+                <div onclick="openCageModal('${c.id}')" class="bg-white rounded-2xl border ${isRest ? 'border-rose-300' : 'border-slate-200'} hover:border-emerald-500 hover:shadow-md transition cursor-pointer overflow-hidden flex flex-col">
+                    <div class="p-4 flex items-center justify-between border-b border-slate-100 bg-slate-50/70">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="bg-slate-900 text-white font-extrabold text-sm px-2.5 py-1 rounded-lg tracking-wide shrink-0">قفص ${c.id}</span>
+                            <span class="font-bold text-sm ${(c.species || '').trim() ? 'text-slate-800' : 'text-slate-400 italic'} truncate">${speciesLabel}</span>
+                        </div>
+                        <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full shrink-0 ${isRest ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">
+                            عش ${c.clutchCount} / 4
+                        </span>
+                    </div>
+                    <div class="p-4 space-y-2.5 flex-1">
+                        <div class="text-xs text-slate-600 space-y-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <p class="truncate"><strong class="text-slate-800">الذكر:</strong> ${(c.male || '').trim() || '—'}</p>
+                                ${(c.maleRing || '').trim() ? `<span class="shrink-0 font-mono text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200 px-2 py-0.5 rounded-md">دبلة: ${c.maleRing.trim()}</span>` : ''}
+                            </div>
+                            <div class="flex items-center justify-between gap-2">
+                                <p class="truncate"><strong class="text-slate-800">الأنثى:</strong> ${(c.female || '').trim() || '—'}</p>
+                                ${(c.femaleRing || '').trim() ? `<span class="shrink-0 font-mono text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-md">دبلة: ${c.femaleRing.trim()}</span>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="px-4 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-slate-600">
+                        <span class="flex items-center gap-1"><i data-lucide="egg" class="w-3.5 h-3.5 text-emerald-600"></i> ${c.eggs.length} بيض</span>
+                        <span class="flex items-center gap-1"><i data-lucide="file-text" class="w-3.5 h-3.5 text-sky-600"></i> ${pdfCount} تحاليل</span>
+                        <span class="text-emerald-600 font-bold flex items-center gap-1">التفاصيل <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i></span>
+                    </div>
+                </div>`;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        // Open Cage Details Modal
+        function openCageModal(id) {
+            const cage = cages.find(c => c.id === id);
+            if (!cage) return;
+            currentCageId = id;
+
+            // Reset AI analysis panel on open
+            const aiContainer = document.getElementById('ai-result-container');
+            if (aiContainer) aiContainer.classList.add('hidden');
+            const hint = document.getElementById('genetics-status-hint');
+            if (hint) hint.textContent = '';
+            lastAIResult = null;
+            document.getElementById('modal-cage-id').textContent = `قفص ${cage.id}`;
+            document.getElementById('modal-cage-species').textContent = (cage.species || '').trim() || 'لم يُحدد النوع بعد';
+            document.getElementById('modal-cage-mutations').textContent = [cage.male, cage.female].filter(Boolean).join(' × ');
+            document.getElementById('modal-pair-photo').src = cage.photo || defaultBirdImg;
+            document.getElementById('modal-species-input').value = cage.species || '';
+            document.getElementById('modal-male-input').value = cage.male || '';
+            document.getElementById('modal-female-input').value = cage.female || '';
+            document.getElementById('modal-male-ring-input').value = cage.maleRing || '';
+            document.getElementById('modal-female-ring-input').value = cage.femaleRing || '';
+            document.getElementById('modal-genetics').value = cage.genetics || '';
+            document.getElementById('new-egg-date').value = getTodayStr();
+            document.getElementById('modal-clutch-num').textContent = cage.clutchCount;
+
+            const badge = document.getElementById('modal-clutch-badge');
+            badge.textContent = `العش ${cage.clutchCount} / 4`;
+            badge.className = `text-xs font-bold px-2.5 py-1 rounded-full ${cage.clutchCount >= 4 ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'}`;
+
+            renderModalEggs(cage);
+            renderModalPdfs(cage);
+
+            document.getElementById('cage-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeCageModal() {
+            document.getElementById('cage-modal').classList.add('hidden');
+            currentCageId = null;
+        }
+
+        function saveGeneticsNote() {
+            const cage = cages.find(c => c.id === currentCageId);
+            if (!cage) return;
+            cage.species = document.getElementById('modal-species-input').value.trim();
+            cage.male = document.getElementById('modal-male-input').value.trim();
+            cage.female = document.getElementById('modal-female-input').value.trim();
+            cage.maleRing = document.getElementById('modal-male-ring-input').value.trim();
+            cage.femaleRing = document.getElementById('modal-female-ring-input').value.trim();
+            cage.genetics = document.getElementById('modal-genetics').value.trim();
+
+            document.getElementById('modal-cage-species').textContent = cage.species || 'لم يُحدد النوع بعد';
+            document.getElementById('modal-cage-mutations').textContent = [cage.male, cage.female].filter(Boolean).join(' × ');
+
+            saveData();
+            renderCages();
+            showToast('تم حفظ بيانات الزوج والإنتاج المتوقع بنجاح');
+        }
+
+        function handlePhotoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const cage = cages.find(c => c.id === currentCageId);
+                if (!cage) return;
+                cage.photo = e.target.result;
+                document.getElementById('modal-pair-photo').src = cage.photo;
+                saveData();
+                showToast('تم تحديث صورة الزوج بنجاح');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function addEggToCage() {
+            const cage = cages.find(c => c.id === currentCageId);
+            if (!cage) return;
+            const layDate = document.getElementById('new-egg-date').value || getTodayStr();
+            cage.eggs = cage.eggs || [];
+            cage.eggs.push({ id: Date.now(), layDate, status: 'انتظار الفحص' });
+            saveData();
+            renderModalEggs(cage);
+            renderCages();
+            showToast('تم تسجيل البيضة وحساب التواريخ تلقائياً');
+        }
+
+        function updateEggStatus(eggId, newStatus) {
+            const cage = cages.find(c => c.id === currentCageId);
+            if (!cage) return;
+            const egg = cage.eggs.find(e => e.id === eggId);
+            if (egg) {
+                egg.status = newStatus;
+                saveData();
+                renderCages();
+            }
+        }
+
+        function deleteEgg(eggId) {
+            const cage = cages.find(c => c.id === currentCageId);
+            if (!cage) return;
+            cage.eggs = cage.eggs.filter(e => e.id !== eggId);
+            saveData();
+            renderModalEggs(cage);
+            renderCages();
+        }
+
+        function updateClutchCount(delta) {
+            const cage = cages.find(c => c.id === currentCageId);
+            if (!cage) return;
+            cage.clutchCount = Math.max(0, (cage.clutchCount || 0) + delta);
+            document.getElementById('modal-clutch-num').textContent = cage.clutchCount;
+            const badge = document.getElementById('modal-clutch-badge');
+            badge.textContent = `العش ${cage.clutchCount} / 4`;
+            badge.className = `text-xs font-bold px-2.5 py-1 rounded-full ${cage.clutchCount >= 4 ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'}`;
+            saveData();
+            renderCages();
+        }
+
+        function renderModalPdfs(cage) {
+            const list = document.getElementById('modal-pdf-list');
+            if (!cage.pdfs || cage.pdfs.length === 0) {
+                list.innerHTML = `<p class="text-xs text-slate-400">لا توجد ملفات تحاليل مرفقة لهذا القفص.</p>`;
+                return;
+            }
+            list.innerHTML = cage.pdfs.map((p, idx) => `
+                <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
+                    <a href="${p.url}" target="_blank" class="font-bold text-slate-800 hover:text-emerald-600 flex items-center gap-2 truncate">
+                        <i data-lucide="file-text" class="w-4 h-4 text-rose-500 shrink-0"></i>
+                        <span class="truncate">${p.name}</span>
+                        <span class="text-[10px] text-slate-400 font-normal shrink-0">(${p.date})</span>
+                    </a>
+                    <button onclick="deletePdf(${idx})" class="text-rose-500 hover:text-rose-700 font-bold mr-2">✕</button>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        // Helper: Exponential backoff fetch for Gemini API
+        async function fetchWithRetry(url, options, maxRetries = 3) {
+            let delay = 1000;
+            for (let attempt = 0; attempt < maxRetries; attempt++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return await response.json();
+                } catch (err) {
+                    if (attempt === maxRetries - 1) throw err;
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        function updateChickRing(eggId, ringVal) {
+            const cage = cages.find(c => c.id === currentCageId);
+            if (!cage) return;
+            const egg = cage.eggs.find(e => e.id === eggId);
+            if (egg) {
+                egg.chickRing = ringVal.trim();
+                saveData();
+                if (!document.getElementById('view-pedigree').classList.contains('hidden')) {
+                    renderPedigreeView();
+                }
+            }
+        }
+
+        // Upgrade 1: AI Vision Analysis returning Structured JSON (Species, Male, Female, Expected Offspring, Notes)
+        async function analyzePairImageWithAI() {
+            const cage = cages.find(c => c.id === currentCageId);
+            if (!cage) return;
+            const photoSrc = document.getElementById('modal-pair-photo').src || '';
+            if (!photoSrc || photoSrc.startsWith('https://placehold.co')) {
+                showToast('من فضلك ارفع صورة للزوج أولاً قبل التحليل');
+                return;
+            }
+
+            const container = document.getElementById('ai-result-container');
+            const loading = document.getElementById('ai-loading-state');
+            const errorBox = document.getElementById('ai-error-state');
+            const output = document.getElementById('ai-output-state');
+            const resultText = document.getElementById('ai-result-text');
+
+            container.classList.remove('hidden');
+            loading.classList.remove('hidden');
+            errorBox.classList.add('hidden');
+            output.classList.add('hidden');
+
+            try {
+                // Extract base64 data & mimeType
+                const match = photoSrc.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+                if (!match) {
+                    throw new Error('صيغة الصورة غير مدعومة، يرجى رفع صورة من جهازك.');
+                }
+                const mimeType = match[1];
+                const base64Data = match[2];
+
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+                const prompt = `أنت طبيب بيطري وخبير وراثة ببغاوات (خاصة الجرين شيكد كونيور، الصن كونيور، الكويكر، الدرة الهندي والأمريكي).
+قم بتحليل صورة زوج الطيور المرفقة وأعد النتيجة بالعربية بصيغة JSON منظمة تحتوي على الحقول التالية:
+- species: اسم النوع الأساسي بالعربية (مثال: جرين شيكد كونيور).
+- maleClassification: تصنيف الذكر الظاهري (الطفرة الظاهرة).
+- femaleClassification: تصنيف الأنثى الظاهري (الطفرة الظاهرة).
+- expectedOffspring: نتيجة الحاسبة الوراثية للنتاج المتوقع من الذكور والإناث بالنسب المئوية بشكل واضح ومنسق في سطور.
+- geneticsNotes: ملاحظات وراثية مهمة (مع التذكير بأن الصفات الحاملة/السبليت لا تظهر في الصورة، وأن تحديد الجنس القطعي في الكونيور والكويكر يحتاج سجل أصل أو تحليل DNA).`;
+
+                const payload = {
+                    contents: [{
+                        role: "user",
+                        parts: [
+                            { text: prompt },
+                            { inlineData: { mimeType, data: base64Data } }
+                        ]
+                    }],
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "OBJECT",
+                            properties: {
+                                species: { type: "STRING" },
+                                maleClassification: { type: "STRING" },
+                                femaleClassification: { type: "STRING" },
+                                expectedOffspring: { type: "STRING" },
+                                geneticsNotes: { type: "STRING" }
+                            },
+                            propertyOrdering: ["species", "maleClassification", "femaleClassification", "expectedOffspring", "geneticsNotes"]
+                        }
+                    }
+                };
+
+                const data = await fetchWithRetry(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawText) throw new Error('لم يتم استلام نتيجة من الذكاء الاصطناعي.');
+
+                lastAIResult = JSON.parse(rawText);
+
+                // Display clean summary card
+                resultText.innerHTML = `
+                    <div class="space-y-1.5">
+                        <p><strong class="text-indigo-900">النوع الأساسي:</strong> ${lastAIResult.species || '—'}</p>
+                        <p><strong class="text-indigo-900">تصنيف الذكر الظاهري:</strong> ${lastAIResult.maleClassification || '—'}</p>
+                        <p><strong class="text-indigo-900">تصنيف الأنثى الظاهري:</strong> ${lastAIResult.femaleClassification || '—'}</p>
+                        <div class="pt-1 border-t border-slate-100">
+                            <strong class="text-emerald-800 block mb-0.5">الإنتاج المتوقع (الحاسبة الوراثية):</strong>
+                            <p class="whitespace-pre-line text-slate-700">${lastAIResult.expectedOffspring || '—'}</p>
+                        </div>
+                        <div class="pt-1 border-t border-slate-100 text-[11px] text-amber-800 bg-amber-50 p-2 rounded-lg">
+                            <strong>ملاحظة وراثية:</strong> ${lastAIResult.geneticsNotes || '—'}
+                        </div>
+                    </div>
+                `;
+
+                // Automatically populate all corresponding fields
+                applyAIResultToFields();
+
+                loading.classList.add('hidden');
+                output.classList.remove('hidden');
+                showToast('تم تحليل الصورة وتعبئة الخانات والحاسبة الوراثية تلقائياً');
+            } catch (err) {
+                loading.classList.add('hidden');
+                errorBox.classList.remove('hidden');
+                errorBox.textContent = 'تعذر تحليل الصورة حالياً: ' + (err.message || 'تأكد من الاتصال وحاول مرة أخرى.');
+            }
+        }
+
+        function applyAIResultToFields() {
+            if (!lastAIResult) return;
+            document.getElementById('modal-species-input').value = lastAIResult.species || '';
+            document.getElementById('modal-male-input').value = lastAIResult.maleClassification || '';
+            document.getElementById('modal-female-input').value = lastAIResult.femaleClassification || '';
+            const combined = [
+                lastAIResult.expectedOffspring || '',
+                lastAIResult.geneticsNotes ? `\nملاحظة: ${lastAIResult.geneticsNotes}` : ''
+            ].join('').trim();
+            document.getElementById('modal-genetics').value = combined;
+            saveGeneticsNote();
+        }
+
+        // Upgrade 2: Dedicated Text-based Genetics Calculator via Gemini API
+        async function calculateGeneticsFromText() {
+            const species = document.getElementById('modal-species-input').value.trim();
+            const male = document.getElementById('modal-male-input').value.trim();
+            const female = document.getElementById('modal-female-input').value.trim();
+
+            if (!species || !male || !female) {
+                showToast('من فضلك اكتب نوع الطائر وتصنيف الذكر وتصنيف الأنثى أولاً');
+                return;
+            }
+
+            const btn = document.getElementById('calc-genetics-btn');
+            const btnText = document.getElementById('calc-genetics-btn-text');
+            const hint = document.getElementById('genetics-status-hint');
+            const textarea = document.getElementById('modal-genetics');
+
+            btn.disabled = true;
+            btn.classList.add('opacity-70', 'cursor-wait');
+            btnText.textContent = 'جاري الحساب الوراثي...';
+            hint.textContent = 'يتم الآن حساب نسب الذكور والإناث والسبليت...';
+            hint.className = 'text-[11px] text-indigo-600 font-semibold';
+
+            try {
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+                const systemPrompt = `أنت خبير حاسبة وراثية (Genetics Calculator) متخصص في ببغاوات: الجرين شيكد كونيور، الدرة الهندي والأمريكي، الكويكر، والصن كونيور.
+تحسب بدقة وراثة الطفرات المرتبطة بالجنس (Sex-linked) والمتنحية (Recessive) والسيادة غير الكاملة (Incomplete Dominant) والصفات الحاملة (Splits).
+أعطِ الإجابة باللغة العربية بشكل مختصر، منظم وواضح جداً كقائمة نقطية:
+الذكور المتوقعة (Males %):
+- النسبة المئوية والطفرة الظاهرة وما تحمله (سبليت).
+الإناث المتوقعة (Females %):
+- النسبة المئوية والطفرة الظاهرة وما تحمله (سبليت).
+وفي سطر أخير أضف ملاحظة مختصرة إذا كانت هناك صفة تحتاج تأكيد.`;
+
+                const userQuery = `نوع الطائر: ${species}\nالذكر: ${male}\nالأنثى: ${female}\nاحسب الإنتاج المتوقع بالنسب المئوية.`;
+
+                const payload = {
+                    systemInstruction: { parts: [{ text: systemPrompt }] },
+                    contents: [{ role: "user", parts: [{ text: userQuery }] }]
+                };
+
+                const data = await fetchWithRetry(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!result) throw new Error('لم يصل رد من الحاسبة الوراثية.');
+
+                textarea.value = result.trim();
+                saveGeneticsNote();
+                hint.textContent = 'تم حساب وحفظ الإنتاج المتوقع بنجاح ✓';
+                hint.className = 'text-[11px] text-emerald-700 font-bold';
+            } catch (err) {
+                hint.textContent = 'تعذر الحساب الآن، حاول مرة أخرى.';
+                hint.className = 'text-[11px] text-rose-600 font-semibold';
+                showToast('حدث خطأ أثناء الاتصال بالحاسبة الوراثية');
+            } finally {
+                btn.disabled = false;
+                btn.classList.remove('opacity-70', 'cursor-wait');
+                btnText.textContent = 'احسب الإنتاج المتوقع (حاسبة وراثية)';
+            }
+        }
+
+        function renderModalEggs(cage) {
+            const tbody = document.getElementById('modal-eggs-tbody');
+            if (!cage.eggs || cage.eggs.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="p-4 text-center text-slate-400">لا يوجد بيض مسجل في هذا القفص بعد.</td></tr>`;
+                return;
+            }
+            const incDays = getIncubationDays(cage.species);
+            const speciesText = (cage.species || '').trim() || 'غير محدد';
+            const pairDetails = `القفص: ${cage.id}\nالنوع/الطفرة: ${speciesText}\nالذكر: ${cage.male || '—'}\nالأنثى: ${cage.female || '—'}\nملاحظات: ${cage.genetics || '—'}`;
+
+            tbody.innerHTML = cage.eggs.map((egg, idx) => {
+                const candleDate = addDays(egg.layDate, 6);
+                const hatchDate = addDays(egg.layDate, incDays);
+                const pullDate = addDays(hatchDate, 10);
+                const eggMeta = `\nرقم البيضة: ${idx + 1}\nتاريخ وضع البيضة: ${egg.layDate}`;
+
+                const candleCalUrl = buildGoogleCalendarUrl(`فحص بالضوء (Candling) - قفص رقم ${cage.id}`, candleDate, pairDetails + eggMeta);
+                const hatchCalUrl = buildGoogleCalendarUrl(`فقس متوقع - قفص رقم ${cage.id}`, hatchDate, pairDetails + eggMeta);
+                const pullCalUrl = buildGoogleCalendarUrl(`سحب للحضانة (10 أيام) - قفص رقم ${cage.id}`, pullDate, pairDetails + eggMeta);
+
+                return `
+                <tr class="hover:bg-slate-50">
+                    <td class="p-2.5 font-bold">${idx + 1}</td>
+                    <td class="p-2.5 font-mono">${egg.layDate}</td>
+                    <td class="p-2.5 font-mono text-sky-700">
+                        <div class="flex items-center gap-1.5 whitespace-nowrap">
+                            <span>${candleDate}</span>
+                            <a href="${candleCalUrl}" target="_blank" rel="noopener noreferrer" title="إضافة الفحص بالضوء إلى تقويم Google Calendar" class="text-sky-600 hover:text-sky-800 bg-sky-50 hover:bg-sky-100 border border-sky-200 p-1 rounded-md transition inline-flex items-center">
+                                <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i>
+                            </a>
+                        </div>
+                    </td>
+                    <td class="p-2.5 font-mono text-emerald-700 font-semibold">
+                        <div class="flex items-center gap-1.5 whitespace-nowrap">
+                            <span>${hatchDate}</span>
+                            <a href="${hatchCalUrl}" target="_blank" rel="noopener noreferrer" title="إضافة الفقس المتوقع إلى تقويم Google Calendar" class="text-emerald-600 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 p-1 rounded-md transition inline-flex items-center">
+                                <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i>
+                            </a>
+                        </div>
+                    </td>
+                    <td class="p-2.5 font-mono text-amber-700 font-semibold">
+                        <div class="flex items-center gap-1.5 whitespace-nowrap">
+                            <span>${pullDate}</span>
+                            <a href="${pullCalUrl}" target="_blank" rel="noopener noreferrer" title="إضافة السحب للحضانة إلى تقويم Google Calendar" class="text-amber-600 hover:text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 p-1 rounded-md transition inline-flex items-center">
+                                <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i>
+                            </a>
+                        </div>
+                    </td>
+                    <td class="p-2.5">
+                        <input type="text" value="${egg.chickRing || ''}" onchange="updateChickRing(${egg.id}, this.value)" placeholder="رقم الدبلة" class="w-24 text-[11px] font-mono bg-white border border-slate-300 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </td>
+                    <td class="p-2.5">
+                        <select onchange="updateEggStatus(${egg.id}, this.value)" class="text-[11px] font-semibold bg-white border border-slate-300 rounded-lg px-1.5 py-1 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="انتظار الفحص" ${egg.status === 'انتظار الفحص' ? 'selected' : ''}>انتظار الفحص</option>
+                            <option value="مخصب" ${egg.status === 'مخصب' ? 'selected' : ''}>مخصب</option>
+                            <option value="غير مخصب" ${egg.status === 'غير مخصب' ? 'selected' : ''}>غير مخصب</option>
+                            <option value="فقس" ${egg.status === 'فقس' ? 'selected' : ''}>فقس</option>
+                            <option value="تم السحب للحضانة" ${egg.status === 'تم السحب للحضانة' ? 'selected' : ''}>تم السحب للحضانة</option>
+                        </select>
+                    </td>
+                    <td class="p-2.5">
+                        <button onclick="deleteEgg(${egg.id})" class="text-rose-500 hover:text-rose-700 font-bold" title="حذف">✕</button>
+                    </td>
+                </tr>`;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function handlePdfUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const blobUrl = URL.createObjectURL(file);
+            const cage = cages.find(c => c.id === currentCageId);
+            if (!cage) return;
+            cage.pdfs = cage.pdfs || [];
+            cage.pdfs.push({ name: file.name, date: getTodayStr(), url: blobUrl });
+            saveData();
+            renderModalPdfs(cage);
+            renderCages();
+            showToast('تم إرفاق ملف التحليل PDF في هذه الجلسة');
+        }
+
+        function deletePdf(idx) {
+            const cage = cages.find(c => c.id === currentCageId);
+            if (!cage) return;
+            cage.pdfs.splice(idx, 1);
+            saveData();
+            renderModalPdfs(cage);
+            renderCages();
+        }
+
+        // Add New Cage Modal
+        function openAddCageModal() {
+            document.getElementById('add-cage-modal').classList.remove('hidden');
+        }
+        function closeAddCageModal() {
+            document.getElementById('add-cage-modal').classList.add('hidden');
+        }
+        function submitNewCage(e) {
+            e.preventDefault();
+            const id = document.getElementById('input-cage-id').value.trim().toUpperCase();
+            if (cages.some(c => c.id === id)) {
+                showToast('رقم القفص موجود بالفعل!');
+                return;
+            }
+            cages.push({
+                id,
+                species: document.getElementById('input-cage-species').value.trim(),
+                male: document.getElementById('input-cage-male').value.trim(),
+                female: document.getElementById('input-cage-female').value.trim(),
+                maleRing: '',
+                femaleRing: '',
+                genetics: document.getElementById('input-cage-genetics').value.trim(),
+                clutchCount: 0,
+                photo: defaultBirdImg,
+                pdfs: [],
+                eggs: []
+            });
+            saveData();
+            closeAddCageModal();
+            e.target.reset();
+            renderCages();
+            showToast(`تمت إضافة القفص ${id} بنجاح`);
+        }
+
+        // Render Ring & Pedigree Directory View
+        function renderPedigreeView() {
+            const q = (document.getElementById('pedigree-search-input')?.value || '').trim().toLowerCase();
+            const parents = [];
+            const chicks = [];
+
+            cages.forEach(c => {
+                const speciesText = (c.species || '').trim() || 'غير محدد';
+                if ((c.maleRing || '').trim()) {
+                    parents.push({ ring: c.maleRing.trim(), role: 'ذكر (أب)', roleClass: 'bg-sky-100 text-sky-800', cageId: c.id, desc: `${speciesText} ${c.male ? '— ' + c.male : ''}` });
+                }
+                if ((c.femaleRing || '').trim()) {
+                    parents.push({ ring: c.femaleRing.trim(), role: 'أنثى (أم)', roleClass: 'bg-rose-100 text-rose-800', cageId: c.id, desc: `${speciesText} ${c.female ? '— ' + c.female : ''}` });
+                }
+                (c.eggs || []).forEach(egg => {
+                    if ((egg.chickRing || '').trim()) {
+                        chicks.push({
+                            ring: egg.chickRing.trim(),
+                            cageId: c.id,
+                            fatherRing: (c.maleRing || '').trim() || 'غير مسجل',
+                            motherRing: (c.femaleRing || '').trim() || 'غير مسجل',
+                            species: speciesText,
+                            layDate: egg.layDate
+                        });
+                    }
+                });
+            });
+
+            const filteredParents = parents.filter(p => !q || p.ring.toLowerCase().includes(q) || p.cageId.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q));
+            const filteredChicks = chicks.filter(ch => !q || ch.ring.toLowerCase().includes(q) || ch.cageId.toLowerCase().includes(q) || ch.fatherRing.toLowerCase().includes(q) || ch.motherRing.toLowerCase().includes(q) || ch.species.toLowerCase().includes(q));
+
+            document.getElementById('pedigree-parents-count').textContent = filteredParents.length;
+            document.getElementById('pedigree-chicks-count').textContent = filteredChicks.length;
+
+            document.getElementById('pedigree-parents-tbody').innerHTML = filteredParents.length === 0
+                ? `<tr><td colspan="4" class="p-6 text-center text-slate-400">لا توجد أرقام دبل مسجلة للآباء أو الأمهات بعد.</td></tr>`
+                : filteredParents.map(p => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-2.5 font-mono font-bold text-slate-900">${p.ring}</td>
+                        <td class="p-2.5"><span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${p.roleClass}">${p.role}</span></td>
+                        <td class="p-2.5 font-bold"><button onclick="openCageModal('${p.cageId}')" class="text-emerald-700 hover:underline">قفص ${p.cageId}</button></td>
+                        <td class="p-2.5 text-slate-600">${p.desc}</td>
+                    </tr>`).join('');
+
+            document.getElementById('pedigree-chicks-tbody').innerHTML = filteredChicks.length === 0
+                ? `<tr><td colspan="5" class="p-6 text-center text-slate-400">لا توجد أرقام دبل مسجلة للزغاليل المنتجة بعد.</td></tr>`
+                : filteredChicks.map(ch => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-2.5 font-mono font-bold text-emerald-700">${ch.ring}</td>
+                        <td class="p-2.5 font-bold"><button onclick="openCageModal('${ch.cageId}')" class="text-slate-800 hover:underline">قفص ${ch.cageId}</button></td>
+                        <td class="p-2.5 font-mono text-sky-700">${ch.fatherRing}</td>
+                        <td class="p-2.5 font-mono text-rose-700">${ch.motherRing}</td>
+                        <td class="p-2.5 text-slate-600">${ch.species} <span class="text-[10px] text-slate-400">(${ch.layDate})</span></td>
+                    </tr>`).join('');
+        }
+
+        // Render QR Codes (for preview & A4 print)
+        function renderQRView() {
+            const baseUrl = window.location.href.split('?')[0];
+            const makeGridHtml = (prefix) => `
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                    ${cages.map(c => `
+                        <div class="qr-card bg-white border-2 border-emerald-600 rounded-2xl p-4 flex flex-col items-center text-center shadow-sm">
+                            <span class="bg-slate-900 text-white font-extrabold text-lg px-4 py-1 rounded-xl mb-2 tracking-wider">قفص ${c.id}</span>
+                            <div id="${prefix}-${c.id}" class="p-2 bg-white border border-slate-200 rounded-xl mb-2"></div>
+                            <p class="font-bold text-sm text-slate-900">${(c.species || '').trim() || 'لم يُحدد النوع بعد'}</p>
+                            <p class="text-[11px] text-slate-500 mt-0.5 line-clamp-1">${[c.male, c.female].filter(Boolean).join(' × ')}</p>
+                        </div>
+                    `).join('')}
+                </div>`;
+
+            document.getElementById('qr-preview-container').innerHTML = makeGridHtml('qr-prev');
+            document.getElementById('qr-print-area').innerHTML = `
+                <h2 class="text-center font-extrabold text-xl mb-4 text-slate-900">بطاقات الـ QR Code للأقفاص - منظومة إدارة مزرعة الطيور</h2>
+                ${makeGridHtml('qr-print')}
+            `;
+
+            cages.forEach(c => {
+                const url = `${baseUrl}?cage=${encodeURIComponent(c.id)}`;
+                new QRCode(document.getElementById(`qr-prev-${c.id}`), { text: url, width: 110, height: 110 });
+                new QRCode(document.getElementById(`qr-print-${c.id}`), { text: url, width: 120, height: 120 });
+            });
+        }
+
+        // Export & Reset
+        function exportDataJSON() {
+            const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(cages, null, 2));
+            const a = document.createElement('a');
+            a.setAttribute('href', dataStr);
+            a.setAttribute('download', `aviary_backup_${getTodayStr()}.json`);
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            showToast('تم تحميل النسخة الاحتياطية بنجاح');
+        }
+
+        function resetSampleData() {
+            cages = createDefaultData();
+            saveData();
+            renderCages();
+            showToast('تمت إعادة ضبط البيانات التجريبية (9 أقفاص)');
+        }
+
+        // Init on load
+        window.onload = function() {
+            loadData();
+            renderCages();
+            lucide.createIcons();
+
+            // Check ?cage=ID parameter from QR code scan
+            const params = new URLSearchParams(window.location.search);
+            const cageParam = params.get('cage');
+            if (cageParam) {
+                openCageModal(cageParam.toUpperCase());
+            }
+        };
+    </script>
+</body>
+</html>
