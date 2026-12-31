@@ -103,6 +103,10 @@
                 <i data-lucide="git-branch" class="w-4 h-4"></i>
                 سجل الدبل والنسب
             </button>
+            <button id="tab-finance" onclick="switchTab('finance')" class="tab-btn px-4 py-2.5 rounded-xl font-bold text-sm flex items-center gap-2 transition whitespace-nowrap bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">
+                <i data-lucide="wallet" class="w-4 h-4"></i>
+                المالية والأصول والنمو الرأسمالي
+            </button>
             <button id="tab-qr" onclick="switchTab('qr')" class="tab-btn px-4 py-2.5 rounded-xl font-bold text-sm flex items-center gap-2 transition whitespace-nowrap bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">
                 <i data-lucide="printer" class="w-4 h-4"></i>
                 طباعة كروت الـ QR Code (A4)
@@ -263,6 +267,164 @@
                             <tbody id="pedigree-chicks-tbody" class="divide-y divide-slate-100"></tbody>
                         </table>
                     </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 2C: FINANCE, ASSETS & CAPITAL GROWTH -->
+        <section id="view-finance" class="hidden space-y-6">
+            <!-- Financial Summary KPI Cards -->
+            <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+                    <p class="text-[11px] text-slate-500 font-bold mb-1">رأس المال المستثمر (التكلفة)</p>
+                    <p id="fin-stat-capital" class="text-xl font-extrabold text-slate-900">0 ج.م</p>
+                </div>
+                <div class="bg-white rounded-2xl p-4 border border-emerald-200 shadow-sm">
+                    <p class="text-[11px] text-emerald-700 font-bold mb-1">القيمة السوقية للأصول</p>
+                    <p id="fin-stat-market" class="text-xl font-extrabold text-emerald-700">0 ج.م</p>
+                    <p id="fin-stat-growth" class="text-[11px] font-bold text-emerald-600 mt-0.5">نمو رأسمالي: 0 ج.م</p>
+                </div>
+                <div class="bg-white rounded-2xl p-4 border border-sky-200 shadow-sm">
+                    <p class="text-[11px] text-sky-700 font-bold mb-1">إجمالي المبيعات (الوارد)</p>
+                    <p id="fin-stat-sales" class="text-xl font-extrabold text-sky-700">0 ج.م</p>
+                </div>
+                <div class="bg-white rounded-2xl p-4 border border-amber-200 shadow-sm">
+                    <p class="text-[11px] text-amber-700 font-bold mb-1">مصاريف التشغيل (أكل/دواء..)</p>
+                    <p id="fin-stat-expenses" class="text-xl font-extrabold text-amber-700">0 ج.م</p>
+                    <p id="fin-stat-expenses-sub" class="text-[10px] text-slate-500 mt-0.5"></p>
+                </div>
+                <div class="col-span-2 lg:col-span-1 bg-slate-900 text-white rounded-2xl p-4 shadow-sm">
+                    <p class="text-[11px] text-slate-300 font-bold mb-1">صافي ربح/خسارة التشغيل</p>
+                    <p id="fin-stat-net" class="text-xl font-extrabold text-emerald-400">0 ج.م</p>
+                    <p id="fin-stat-withdrawals" class="text-[10px] text-rose-300 mt-0.5">مسحوبات شخصية: 0 ج.م</p>
+                </div>
+            </div>
+
+            <!-- Section 1: Assets & Capital Growth -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h2 class="font-bold text-base text-slate-900 flex items-center gap-2">
+                            <i data-lucide="trending-up" class="w-5 h-5 text-emerald-600"></i>
+                            الأصول والنمو الرأسمالي (الطيور والأقفاص)
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">الأزواج التأسيسية محسوبة بتكلفتها، وأي جوز جديد من إنتاج مزرعتك سجل تكلفته <strong>0</strong> ليُحسب سعره السوقي كنمو رأسمالي صافي.</p>
+                    </div>
+                </div>
+
+                <!-- Add Asset Form -->
+                <form onsubmit="addAsset(event)" class="p-4 bg-emerald-50/40 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 items-end">
+                    <div class="lg:col-span-2">
+                        <label class="text-[11px] font-bold text-slate-700 block mb-1">اسم الأصل / الزوج / القفص</label>
+                        <input id="asset-name" required placeholder="مثال: جوز جرين شيكد (إنتاج المزرعة)" class="w-full text-xs p-2 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label class="text-[11px] font-bold text-slate-700 block mb-1">المصدر / النوع</label>
+                        <select id="asset-category" class="w-full text-xs p-2 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="تأسيسي (شراء)">تأسيسي / شراء</option>
+                            <option value="إنتاج المزرعة">إنتاج المزرعة (تكلفة 0)</option>
+                            <option value="أقفاص ومستلزمات">أقفاص وتجهيزات</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-[11px] font-bold text-slate-700 block mb-1">تكلفة الشراء (رأس المال)</label>
+                        <input id="asset-cost" type="number" min="0" step="1" required placeholder="0" class="w-full text-xs p-2 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label class="text-[11px] font-bold text-slate-700 block mb-1">القيمة السوقية الحالية</label>
+                        <input id="asset-market" type="number" min="0" step="1" required placeholder="مثال: 8000" class="w-full text-xs p-2 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-xl flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        إضافة أصل
+                    </button>
+                </form>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-right">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                                <th class="p-3 font-bold">الأصل / الزوج</th>
+                                <th class="p-3 font-bold">النوع</th>
+                                <th class="p-3 font-bold">تكلفة الشراء (رأس المال)</th>
+                                <th class="p-3 font-bold">القيمة السوقية الحالية</th>
+                                <th class="p-3 font-bold">النمو الرأسمالي</th>
+                                <th class="p-3 font-bold">إجراء</th>
+                            </tr>
+                        </thead>
+                        <tbody id="finance-assets-tbody" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Section 2: Daily Transactions Ledger -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="font-bold text-base text-slate-900 flex items-center gap-2">
+                            <i data-lucide="receipt" class="w-5 h-5 text-sky-600"></i>
+                            سجل الحركة اليومية (أكل، أدوية، مبيعات، مسحوبات)
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">يُفصل بين مصاريف التشغيل والمبيعات وشراء الأصول والمسحوبات الشخصية بدقة محاسبية.</p>
+                    </div>
+                    <select id="tx-filter-category" onchange="renderFinanceView()" class="text-xs bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-700">
+                        <option value="الكل">عرض كل البنود</option>
+                        <option value="أكل">أكل</option>
+                        <option value="أدوية">أدوية</option>
+                        <option value="تحاليل">تحاليل</option>
+                        <option value="مستلزمات">مستلزمات</option>
+                        <option value="بيع طيور">بيع طيور (مبيعات)</option>
+                        <option value="شراء طيور">شراء طيور (أصول)</option>
+                        <option value="مسحوبات شخصية">مسحوبات شخصية</option>
+                    </select>
+                </div>
+
+                <!-- Add Transaction Form -->
+                <form onsubmit="addTransaction(event)" class="p-4 bg-sky-50/40 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 items-end">
+                    <div>
+                        <label class="text-[11px] font-bold text-slate-700 block mb-1">التاريخ</label>
+                        <input id="tx-date" type="date" required class="w-full text-xs p-2 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    </div>
+                    <div>
+                        <label class="text-[11px] font-bold text-slate-700 block mb-1">البند / التصنيف</label>
+                        <select id="tx-category" onchange="autoSelectTxFlow()" class="w-full text-xs p-2 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500">
+                            <option value="أكل">أكل (مصروف تشغيل)</option>
+                            <option value="أدوية">أدوية (مصروف تشغيل)</option>
+                            <option value="تحاليل">تحاليل (مصروف تشغيل)</option>
+                            <option value="مستلزمات">مستلزمات (مصروف تشغيل)</option>
+                            <option value="بيع طيور">بيع طيور (وارد/مبيعات)</option>
+                            <option value="شراء طيور">شراء طيور (رأس مال/أصول)</option>
+                            <option value="مسحوبات شخصية">مسحوبات شخصية</option>
+                        </select>
+                    </div>
+                    <div class="lg:col-span-2">
+                        <label class="text-[11px] font-bold text-slate-700 block mb-1">البيان (الوصف التفصيلي)</label>
+                        <input id="tx-desc" required placeholder="مثال: أكل شهر 12 / فيتامينات / بيع زغلول كويكر" class="w-full text-xs p-2 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    </div>
+                    <div>
+                        <label class="text-[11px] font-bold text-slate-700 block mb-1">المبلغ (ج.م)</label>
+                        <input id="tx-amount" type="number" min="1" step="0.01" required placeholder="مثال: 500" class="w-full text-xs p-2 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    </div>
+                    <button type="submit" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-4 py-2 rounded-xl flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        تسجيل حركة
+                    </button>
+                </form>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-right">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                                <th class="p-3 font-bold">التاريخ</th>
+                                <th class="p-3 font-bold">البند</th>
+                                <th class="p-3 font-bold">البيان</th>
+                                <th class="p-3 font-bold">وارد (+)</th>
+                                <th class="p-3 font-bold">منصرف (-)</th>
+                                <th class="p-3 font-bold">إجراء</th>
+                            </tr>
+                        </thead>
+                        <tbody id="finance-tx-tbody" class="divide-y divide-slate-100"></tbody>
+                    </table>
                 </div>
             </div>
         </section>
@@ -625,8 +787,12 @@ function doPost(e) {
     <script>
         // Storage Key
         const STORAGE_KEY = 'smart_aviary_cages_v2';
+        const ASSETS_KEY = 'smart_aviary_assets_v1';
+        const TX_KEY = 'smart_aviary_transactions_v1';
         const CLOUD_URL_KEY = 'smart_aviary_cloud_url_v1';
         let cages = [];
+        let assets = [];
+        let transactions = [];
         let activeFilter = 'الكل';
         let currentCageId = null;
         let lastAIResult = null;
@@ -705,6 +871,15 @@ function doPost(e) {
             }));
         }
 
+        function createDefaultAssets() {
+            return [
+                { id: 1, name: 'جوز جرين شيكد (تأسيسي)', category: 'تأسيسي (شراء)', cost: 10000, marketValue: 10000 },
+                { id: 2, name: 'جوز زنجباري (تأسيسي)', category: 'تأسيسي (شراء)', cost: 8000, marketValue: 8000 },
+                { id: 3, name: 'جوز درة (تأسيسي)', category: 'تأسيسي (شراء)', cost: 5500, marketValue: 5500 },
+                { id: 4, name: 'جوز كويكر (تأسيسي)', category: 'تأسيسي (شراء)', cost: 5500, marketValue: 5500 }
+            ];
+        }
+
         function loadData() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
@@ -712,17 +887,40 @@ function doPost(e) {
                     const parsed = JSON.parse(raw);
                     if (Array.isArray(parsed) && parsed.length > 0) {
                         cages = parsed;
-                        return;
                     }
                 }
             } catch (e) {}
-            cages = createDefaultData();
+            if (!Array.isArray(cages) || cages.length === 0) {
+                cages = createDefaultData();
+            }
+
+            try {
+                const rawAssets = localStorage.getItem(ASSETS_KEY);
+                if (rawAssets) {
+                    const parsedAssets = JSON.parse(rawAssets);
+                    if (Array.isArray(parsedAssets)) assets = parsedAssets;
+                }
+            } catch (e) {}
+            if (!Array.isArray(assets) || assets.length === 0) {
+                assets = createDefaultAssets();
+            }
+
+            try {
+                const rawTx = localStorage.getItem(TX_KEY);
+                if (rawTx) {
+                    const parsedTx = JSON.parse(rawTx);
+                    if (Array.isArray(parsedTx)) transactions = parsedTx;
+                }
+            } catch (e) {}
+
             saveData();
         }
 
         function saveData() {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(cages));
+                localStorage.setItem(ASSETS_KEY, JSON.stringify(assets));
+                localStorage.setItem(TX_KEY, JSON.stringify(transactions));
             } catch (e) {}
             // Auto-sync silently to Google Drive if connected
             if (getCloudUrl()) {
@@ -778,7 +976,12 @@ function doPost(e) {
                 await fetch(url, {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify(cages)
+                    body: JSON.stringify({
+                        version: 2,
+                        cages: cages,
+                        assets: assets,
+                        transactions: transactions
+                    })
                 });
                 const now = new Date().toLocaleTimeString('ar-EG');
                 const label = document.getElementById('cloud-last-sync');
@@ -799,12 +1002,24 @@ function doPost(e) {
             try {
                 const res = await fetch(url);
                 const data = await res.json();
+                let loadedAny = false;
                 if (Array.isArray(data) && data.length > 0) {
                     cages = data;
+                    loadedAny = true;
+                } else if (data && typeof data === 'object' && Array.isArray(data.cages)) {
+                    cages = data.cages;
+                    if (Array.isArray(data.assets)) assets = data.assets;
+                    if (Array.isArray(data.transactions)) transactions = data.transactions;
+                    loadedAny = true;
+                }
+                if (loadedAny) {
                     try {
                         localStorage.setItem(STORAGE_KEY, JSON.stringify(cages));
+                        localStorage.setItem(ASSETS_KEY, JSON.stringify(assets));
+                        localStorage.setItem(TX_KEY, JSON.stringify(transactions));
                     } catch (e) {}
                     renderCages();
+                    renderFinanceView();
                     const now = new Date().toLocaleTimeString('ar-EG');
                     const label = document.getElementById('cloud-last-sync');
                     if (label) label.textContent = `آخر سحب: ${now}`;
@@ -842,7 +1057,7 @@ function doPost(e) {
 
         // Tab Switching
         function switchTab(tab) {
-            ['dashboard', 'pedigree', 'qr', 'settings'].forEach(t => {
+            ['dashboard', 'pedigree', 'finance', 'qr', 'settings'].forEach(t => {
                 document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
                 const btn = document.getElementById('tab-' + t);
                 if (t === tab) {
@@ -853,6 +1068,7 @@ function doPost(e) {
             });
             if (tab === 'qr') renderQRView();
             if (tab === 'pedigree') renderPedigreeView();
+            if (tab === 'finance') renderFinanceView();
             lucide.createIcons();
         }
 
@@ -1608,6 +1824,143 @@ function doPost(e) {
                     </tr>`).join('');
         }
 
+        // Finance, Assets & Capital Growth Logic
+        function formatEGP(num) {
+            return Number(num || 0).toLocaleString('en-US') + ' ج.م';
+        }
+
+        function addAsset(e) {
+            e.preventDefault();
+            const name = document.getElementById('asset-name').value.trim();
+            const category = document.getElementById('asset-category').value;
+            const cost = parseFloat(document.getElementById('asset-cost').value) || 0;
+            const marketValue = parseFloat(document.getElementById('asset-market').value) || 0;
+            if (!name) return;
+            assets.push({ id: Date.now(), name, category, cost, marketValue });
+            saveData();
+            e.target.reset();
+            renderFinanceView();
+            showToast('تمت إضافة الأصل وحساب النمو الرأسمالي بنجاح');
+        }
+
+        function updateAssetMarketValue(id, val) {
+            const a = assets.find(x => x.id === id);
+            if (!a) return;
+            a.marketValue = Math.max(0, parseFloat(val) || 0);
+            saveData();
+            renderFinanceView();
+        }
+
+        function deleteAsset(id) {
+            assets = assets.filter(x => x.id !== id);
+            saveData();
+            renderFinanceView();
+        }
+
+        function autoSelectTxFlow() {
+            // Reserved for future quick UI hints
+        }
+
+        function addTransaction(e) {
+            e.preventDefault();
+            const date = document.getElementById('tx-date').value || getTodayStr();
+            const category = document.getElementById('tx-category').value;
+            const desc = document.getElementById('tx-desc').value.trim();
+            const amount = parseFloat(document.getElementById('tx-amount').value) || 0;
+            if (!desc || amount <= 0) return;
+            const isInflow = category === 'بيع طيور';
+            transactions.unshift({
+                id: Date.now(),
+                date,
+                category,
+                desc,
+                amountIn: isInflow ? amount : 0,
+                amountOut: isInflow ? 0 : amount
+            });
+            saveData();
+            e.target.reset();
+            document.getElementById('tx-date').value = getTodayStr();
+            renderFinanceView();
+            showToast('تم تسجيل الحركة اليومية بنجاح');
+        }
+
+        function deleteTransaction(id) {
+            transactions = transactions.filter(t => t.id !== id);
+            saveData();
+            renderFinanceView();
+        }
+
+        function renderFinanceView() {
+            const txDateInput = document.getElementById('tx-date');
+            if (txDateInput && !txDateInput.value) txDateInput.value = getTodayStr();
+
+            // 1. KPIs from Assets
+            const totalCapital = assets.reduce((s, a) => s + (Number(a.cost) || 0), 0);
+            const totalMarket = assets.reduce((s, a) => s + (Number(a.marketValue) || 0), 0);
+            const capitalGrowth = totalMarket - totalCapital;
+
+            // 2. KPIs from Transactions
+            const totalSales = transactions.reduce((s, t) => s + (Number(t.amountIn) || 0), 0);
+            const opCategories = ['أكل', 'أدوية', 'تحاليل', 'مستلزمات'];
+            const totalOpExpenses = transactions
+                .filter(t => opCategories.includes(t.category))
+                .reduce((s, t) => s + (Number(t.amountOut) || 0), 0);
+            const foodTotal = transactions.filter(t => t.category === 'أكل').reduce((s, t) => s + (Number(t.amountOut) || 0), 0);
+            const medTotal = transactions.filter(t => t.category === 'أدوية').reduce((s, t) => s + (Number(t.amountOut) || 0), 0);
+            const withdrawalsTotal = transactions.filter(t => t.category === 'مسحوبات شخصية').reduce((s, t) => s + (Number(t.amountOut) || 0), 0);
+            const netOp = totalSales - totalOpExpenses;
+
+            document.getElementById('fin-stat-capital').textContent = formatEGP(totalCapital);
+            document.getElementById('fin-stat-market').textContent = formatEGP(totalMarket);
+            const growthEl = document.getElementById('fin-stat-growth');
+            growthEl.textContent = `نمو رأسمالي: ${capitalGrowth >= 0 ? '+' : ''}${formatEGP(capitalGrowth)}`;
+            growthEl.className = `text-[11px] font-bold mt-0.5 ${capitalGrowth >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+
+            document.getElementById('fin-stat-sales').textContent = formatEGP(totalSales);
+            document.getElementById('fin-stat-expenses').textContent = formatEGP(totalOpExpenses);
+            document.getElementById('fin-stat-expenses-sub').textContent = `أكل: ${Number(foodTotal).toLocaleString('en-US')} • أدوية: ${Number(medTotal).toLocaleString('en-US')}`;
+
+            const netEl = document.getElementById('fin-stat-net');
+            netEl.textContent = `${netOp >= 0 ? '+' : ''}${formatEGP(netOp)}`;
+            netEl.className = `text-xl font-extrabold ${netOp >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+            document.getElementById('fin-stat-withdrawals').textContent = `مسحوبات شخصية: ${formatEGP(withdrawalsTotal)}`;
+
+            // 3. Render Assets Table
+            const assetsTbody = document.getElementById('finance-assets-tbody');
+            assetsTbody.innerHTML = assets.length === 0
+                ? `<tr><td colspan="6" class="p-6 text-center text-slate-400">لا توجد أصول مسجلة بعد.</td></tr>`
+                : assets.map(a => {
+                    const growth = (Number(a.marketValue) || 0) - (Number(a.cost) || 0);
+                    return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 font-bold text-slate-900">${a.name}</td>
+                        <td class="p-3"><span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">${a.category}</span></td>
+                        <td class="p-3 font-mono">${formatEGP(a.cost)}</td>
+                        <td class="p-3">
+                            <input type="number" min="0" value="${a.marketValue}" onchange="updateAssetMarketValue(${a.id}, this.value)" class="w-28 text-xs font-mono font-bold p-1.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </td>
+                        <td class="p-3 font-mono font-bold ${growth >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${growth >= 0 ? '+' : ''}${formatEGP(growth)}</td>
+                        <td class="p-3"><button onclick="deleteAsset(${a.id})" class="text-rose-500 hover:text-rose-700 font-bold">✕</button></td>
+                    </tr>`;
+                }).join('');
+
+            // 4. Render Transactions Table
+            const filterCat = document.getElementById('tx-filter-category').value;
+            const filteredTx = transactions.filter(t => filterCat === 'الكل' || t.category === filterCat);
+            const txTbody = document.getElementById('finance-tx-tbody');
+            txTbody.innerHTML = filteredTx.length === 0
+                ? `<tr><td colspan="6" class="p-6 text-center text-slate-400">لا توجد حركات مالية مسجلة في هذا التصنيف بعد.</td></tr>`
+                : filteredTx.map(t => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 font-mono text-slate-600">${t.date}</td>
+                        <td class="p-3"><span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${t.amountIn > 0 ? 'bg-sky-100 text-sky-800' : (t.category === 'مسحوبات شخصية' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800')}">${t.category}</span></td>
+                        <td class="p-3 font-semibold text-slate-800">${t.desc}</td>
+                        <td class="p-3 font-mono font-bold text-sky-700">${t.amountIn > 0 ? formatEGP(t.amountIn) : '—'}</td>
+                        <td class="p-3 font-mono font-bold text-rose-700">${t.amountOut > 0 ? formatEGP(t.amountOut) : '—'}</td>
+                        <td class="p-3"><button onclick="deleteTransaction(${t.id})" class="text-rose-500 hover:text-rose-700 font-bold">✕</button></td>
+                    </tr>`).join('');
+        }
+
         // Render QR Codes (for preview & A4 print)
         function renderQRView() {
             const baseUrl = window.location.href.split('?')[0];
@@ -1638,7 +1991,8 @@ function doPost(e) {
 
         // Export & Reset
         function exportDataJSON() {
-            const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(cages, null, 2));
+            const payload = { version: 2, cages, assets, transactions };
+            const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(payload, null, 2));
             const a = document.createElement('a');
             a.setAttribute('href', dataStr);
             a.setAttribute('download', `aviary_backup_${getTodayStr()}.json`);
